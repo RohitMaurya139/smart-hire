@@ -556,3 +556,42 @@ class InterviewFeedback(Base, UUIDPrimaryKeyMixin):
     )
 
     interview: Mapped[Interview] = relationship(back_populates="feedback_entries")
+
+
+class Communication(Base, UUIDPrimaryKeyMixin):
+    """Human-approved candidate communication drafts (local sandbox/copy delivery only)."""
+
+    __tablename__ = "communications"
+    __table_args__ = (
+        Index("ix_communications_org_app", "organization_id", "application_id"),
+        Index("ix_communications_org_status", "organization_id", "status", "created_at"),
+    )
+
+    organization_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("organizations.id", ondelete="CASCADE"), index=True, nullable=False
+    )
+    application_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("applications.id", ondelete="CASCADE"), index=True, nullable=False
+    )
+    author_id: Mapped[str | None] = mapped_column(
+        String(36), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
+    )
+    comm_type: Mapped[str] = mapped_column(
+        String(48), default="follow_up", nullable=False
+    )
+    recipient_email: Mapped[str] = mapped_column(String(255), nullable=False)
+    subject: Mapped[str] = mapped_column(String(240), nullable=False)
+    body_draft: Mapped[str] = mapped_column(Text, default="", nullable=False)
+    status: Mapped[str] = mapped_column(String(32), default="draft", nullable=False)
+    source_origin: Mapped[str] = mapped_column(String(32), default="ai_draft", nullable=False)
+    placeholders_to_verify: Mapped[list[str]] = mapped_column(
+        JSON, default=list, nullable=False
+    )
+    approved_by_id: Mapped[str | None] = mapped_column(
+        String(36), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
+    )
+    approved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    sent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utc_now, nullable=False
+    )

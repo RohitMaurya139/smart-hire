@@ -8,6 +8,7 @@ from app.schemas.phase3 import (
     InterviewFeedbackCreateRequest,
     InterviewResponse,
     InterviewStatusUpdateRequest,
+    InterviewUpdateRequest,
     QuestionUpdateRequest,
 )
 from app.services.interview_service import InterviewService
@@ -48,6 +49,22 @@ def get_interview(
     return InterviewService(db).get_interview(
         org_id=ctx.organization.id,
         interview_id=interview_id,
+    )
+
+
+@router.patch("/{interview_id}", response_model=InterviewResponse)
+def update_interview(
+    interview_id: str,
+    payload: InterviewUpdateRequest,
+    ctx: CurrentContext = Depends(get_current_context),
+    db: Session = Depends(get_db),
+) -> InterviewResponse:
+    return InterviewService(db).update_interview(
+        org_id=ctx.organization.id,
+        actor_user_id=ctx.user.id,
+        actor_role=ctx.role,
+        interview_id=interview_id,
+        payload=payload,
     )
 
 

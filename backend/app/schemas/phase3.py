@@ -22,6 +22,15 @@ class InterviewStatusUpdateRequest(BaseModel):
     status: InterviewStatus
 
 
+class InterviewUpdateRequest(BaseModel):
+    round_name: str | None = Field(default=None, min_length=2, max_length=120)
+    scheduled_start: datetime | None = None
+    duration_minutes: int | None = Field(default=None, ge=15, le=240)
+    timezone: str | None = Field(default=None, max_length=64)
+    meeting_location: str | None = Field(default=None, max_length=240)
+    status: InterviewStatus | None = None
+
+
 class GenerateQuestionsRequest(BaseModel):
     difficulty: QuestionDifficulty = QuestionDifficulty.MEDIUM
     count: int = Field(default=4, ge=1, le=8)

@@ -8,6 +8,7 @@ from app.api.v1 import (
     audit,
     auth,
     candidates,
+    communications,
     interviews,
     jobs,
     matching,
@@ -29,6 +30,7 @@ api_v1_router.include_router(resumes.router)
 api_v1_router.include_router(matching.router)
 api_v1_router.include_router(applications.router)
 api_v1_router.include_router(interviews.router)
+api_v1_router.include_router(communications.router)
 api_v1_router.include_router(assistant.router)
 api_v1_router.include_router(ai.router)
 api_v1_router.include_router(analytics.router)

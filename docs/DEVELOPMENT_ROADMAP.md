@@ -50,13 +50,13 @@
 - [x] AI JD drafting & inclusive-language suggestions (never auto-published; JD Draft Studio tab in `/dashboard/assistant`).
 - [ ] Optional LangGraph multi-node supervisor orchestration & AI analytics narrative reports (scheduled for Phase 4/5 polish).
 
-## Phase 4 — Recruitment Automation
+## Phase 4 — Recruitment Automation *(Complete & Verified)*
 *Dependencies: Phase 1 applications pipeline + Phase 3 interview prep.*
-- [ ] Interactive drag-and-drop Kanban pipeline board with confirmation & audit trail.
-- [ ] Interview scheduling workspace (`scheduled`, `completed`, `cancelled`, `rescheduled`, timezone-safe, copyable invite text).
-- [ ] Communication drafts workflow (confirmations, invites, reminders, status updates; human edit & approve; sandbox/copy).
-- [ ] In-app activity notifications & timeline enhancements.
-- [ ] Optional background queue (Redis) only if bulk processing warrants it.
+- [x] Interactive drag-and-drop Kanban pipeline board (`/dashboard/applications`) with human confirmation dialog, editable reason, accessible dropdown fallback, and audit trail.
+- [x] Interview scheduling workspace enhancements (`scheduled`, `completed`, `cancelled`, `rescheduled`, `datetime-local` scheduling/rescheduling, `PATCH /api/v1/interviews/{id}`, timezone-safe invite refresh, quick link to Communications).
+- [x] Communication drafts workflow (`communications` table, `ai_engine/workflows/comm_drafter.py`, `/api/v1/communications/*`, `/dashboard/communications`, human edit & approval gate, copy/local-sandbox logging — zero fake external email sending).
+- [x] In-app activity notifications & paginated/filterable Organization Activity Timeline on `/dashboard/analytics`.
+- [ ] Optional background queue (Redis) only if bulk processing warrants it (deferred — zero-budget ₹0).
 
 ## Phase 5 — Analytics & SaaS Readiness
 *Dependencies: Phase 1 analytics/RBAC + Phase 4 scheduling/pipeline timestamps.*

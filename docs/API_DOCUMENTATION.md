@@ -120,6 +120,7 @@
 | `GET` | `/interviews` | Bearer | Any | **Implemented** | List org interviews with questions & human feedback |
 | `POST` | `/interviews` | Bearer | owner, admin, recruiter | **Implemented** | Schedule interview round with timezone & editable invite draft |
 | `GET` | `/interviews/{interview_id}` | Bearer | Any | **Implemented** | Get single interview, draft questions, and feedback |
+| `PATCH` | `/interviews/{interview_id}` | Bearer | owner, admin, recruiter | **Implemented** | Reschedule date/time, update meeting link/duration/timezone/status, refresh invite draft |
 | `PATCH` | `/interviews/{interview_id}/status` | Bearer | owner, admin, recruiter | **Implemented** | Transition status (`scheduled`, `completed`, `cancelled`, `rescheduled`) |
 | `POST` | `/interviews/{interview_id}/generate-questions` | Bearer | owner, admin, recruiter | **Implemented** | Draft technical/behavioral/HR questions grounded in evidence gaps (`is_approved=false`) |
 | `PATCH` | `/interviews/{interview_id}/questions/{question_id}` | Bearer | owner, admin, recruiter | **Implemented** | Edit or approve a draft question |
@@ -127,6 +128,16 @@
 | `POST` | `/assistant/chat` | Bearer | owner, admin, recruiter | **Implemented** | Read-only tenant-scoped assistant; enforces human confirmation on write intents |
 | `POST` | `/assistant/draft-job` | Bearer | owner, admin, recruiter | **Implemented** | Draft inclusive JD + structured requirements (never auto-published) |
 | `GET` | `/assistant/compare?job_id=...` | Bearer | owner, admin, recruiter | **Implemented** | Side-by-side candidate evidence comparison matrix |
+
+### Candidate Communications (`/api/v1/communications`)
+| Method | Path | Auth | Role | Status | Description |
+|---|---|---|---|---|---|
+| `GET` | `/communications` | Bearer | owner, admin, recruiter | **Implemented** | List org communication drafts (filter `application_id`, `comm_status`) |
+| `POST` | `/communications/draft` | Bearer | owner, admin, recruiter | **Implemented** | Generate editable draft via `LLMRouter` (`AITask.COMMUNICATION_DRAFT`, optional interview link) |
+| `PATCH` | `/communications/{comm_id}` | Bearer | owner, admin, recruiter | **Implemented** | Edit subject/body; resets approval so revised copy must be re-approved (`409` if locked) |
+| `POST` | `/communications/{comm_id}/approve` | Bearer | owner, admin, recruiter | **Implemented** | Explicit human approval gate required before copying or sandbox delivery |
+| `POST` | `/communications/{comm_id}/mark-sent` | Bearer | owner, admin, recruiter | **Implemented** | Log `copied` or `sent_sandbox` delivery (`409` if not approved; never dispatches external email) |
+| `DELETE` | `/communications/{comm_id}` | Bearer | owner, admin | **Implemented** | Delete communication draft + audit event |
 
 ### Audit (`/api/v1/audit`)
 | Method | Path | Auth | Role | Status | Description |

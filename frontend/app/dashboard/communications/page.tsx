@@ -1,0 +1,511 @@
+"use client";
+
+import React, { Suspense, useCallback, useEffect, useState } from "react";
+import { useSearchParams } from "next/navigation";
+import {
+  AlertTriangle,
+  CheckCircle2,
+  Copy,
+  Mail,
+  Send,
+  Sparkles,
+  Trash2,
+} from "lucide-react";
+
+import {
+  Alert,
+  Badge,
+  Button,
+  Card,
+  EmptyState,
+  Field,
+  Input,
+  PageLoader,
+  Select,
+  Textarea,
+  statusBadgeTone,
+} from "@/components/ui/primitives";
+import { useAuth } from "@/features/auth/auth-context";
+import { ApiError, apiRequest } from "@/lib/api";
+import { formatDate, formatLabel } from "@/lib/utils";
+import type {
+  ApplicationItem,
+  CommunicationItem,
+  CommunicationStatus,
+  CommunicationType,
+  PaginatedResponse,
+} from "@/types/api";
+
+const COMM_TYPES: CommunicationType[] = [
+  "application_confirmation",
+  "interview_invitation",
+  "interview_reminder",
+  "follow_up",
+  "status_update",
+];
+
+function CommunicationsWorkspace() {
+  const { context } = useAuth();
+  const searchParams = useSearchParams();
+
+  const [comms, setComms] = useState<CommunicationItem[]>([]);
+  const [applications, setApplications] = useState<ApplicationItem[]>([]);
+  const [selected, setSelected] = useState<CommunicationItem | null>(null);
+  const [statusFilter, setStatusFilter] = useState<string>("");
+  const [loading, setLoading] = useState(true);
+
+  const [appId, setAppId] = useState(searchParams.get("application_id") ?? "");
+  const [commType, setCommType] = useState<CommunicationType>(
+    (searchParams.get("comm_type") as CommunicationType) || "interview_invitation"
+  );
+  const [interviewId] = useState(searchParams.get("interview_id") ?? "");
+  const [tone, setTone] = useState<"professional" | "warm" | "formal">("professional");
+  const [customNotes, setCustomNotes] = useState("");
+
+  const [editSubject, setEditSubject] = useState("");
+  const [editBody, setEditBody] = useState("");
+
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [feedback, setFeedback] = useState<string | null>(null);
+
+  const isAdmin = context?.role === "owner" || context?.role === "admin";
+
+  const selectComm = useCallback((item: CommunicationItem | null) => {
+    setSelected(item);
+    setEditSubject(item?.subject ?? "");
+    setEditBody(item?.body_draft ?? "");
+  }, []);
+
+  const loadData = useCallback(async () => {
+    setLoading(true);
+    try {
+      const q = statusFilter ? `?comm_status=${statusFilter}` : "";
+      const [commList, appRes] = await Promise.all([
+        apiRequest<CommunicationItem[]>(`/communications${q}`),
+        apiRequest<PaginatedResponse<ApplicationItem>>("/applications?page_size=100"),
+      ]);
+      setComms(commList);
+      setApplications(appRes.items);
+      if (selected) {
+        const refreshed = commList.find((c) => c.id === selected.id) ?? null;
+        selectComm(refreshed);
+      } else if (commList.length > 0 && !appId) {
+        selectComm(commList[0]);
+      }
+      setError(null);
+    } catch (err) {
+      setError(
+        err instanceof ApiError ? err.message : "Failed to load communications."
+      );
+    } finally {
+      setLoading(false);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [statusFilter]);
+
+  useEffect(() => {
+    void loadData();
+  }, [loadData]);
+
+  const handleDraft = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!appId) return;
+    setBusy(true);
+    setError(null);
+    setFeedback(null);
+    try {
+      const created = await apiRequest<CommunicationItem>("/communications/draft", {
+        method: "POST",
+        body: {
+          application_id: appId,
+          comm_type: commType,
+          tone,
+          custom_notes: customNotes,
+          interview_id: interviewId || null,
+        },
+      });
+      setComms((prev) => [created, ...prev]);
+      selectComm(created);
+      setCustomNotes("");
+      setFeedback(
+        "AI communication draft created. Review placeholders and edit before approving."
+      );
+    } catch (err) {
+      setError(
+        err instanceof ApiError ? err.message : "Failed to draft communication."
+      );
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleSaveEdits = async () => {
+    if (!selected) return;
+    setBusy(true);
+    setError(null);
+    setFeedback(null);
+    try {
+      const updated = await apiRequest<CommunicationItem>(
+        `/communications/${selected.id}`,
+        {
+          method: "PATCH",
+          body: { subject: editSubject, body_draft: editBody },
+        }
+      );
+      setComms((prev) => prev.map((c) => (c.id === updated.id ? updated : c)));
+      selectComm(updated);
+      setFeedback("Edits saved. Draft status reset to require re-approval.");
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : "Failed to save edits.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleApprove = async () => {
+    if (!selected) return;
+    setBusy(true);
+    setError(null);
+    setFeedback(null);
+    try {
+      const updated = await apiRequest<CommunicationItem>(
+        `/communications/${selected.id}/approve`,
+        { method: "POST" }
+      );
+      setComms((prev) => prev.map((c) => (c.id === updated.id ? updated : c)));
+      selectComm(updated);
+      setFeedback(
+        "Draft approved by human reviewer. You can now copy or log a sandbox send."
+      );
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : "Approval failed.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleMarkSent = async (deliveryMode: "sent_sandbox" | "copied") => {
+    if (!selected) return;
+    setBusy(true);
+    setError(null);
+    setFeedback(null);
+    try {
+      if (deliveryMode === "copied") {
+        const text = `To: ${selected.recipient_email}\nSubject: ${editSubject}\n\n${editBody}`;
+        await navigator.clipboard.writeText(text);
+      }
+      const updated = await apiRequest<CommunicationItem>(
+        `/communications/${selected.id}/mark-sent`,
+        {
+          method: "POST",
+          body: { delivery_mode: deliveryMode },
+        }
+      );
+      setComms((prev) => prev.map((c) => (c.id === updated.id ? updated : c)));
+      selectComm(updated);
+      setFeedback(
+        deliveryMode === "copied"
+          ? "Approved message copied to clipboard and logged in audit trail."
+          : "Logged as sent in local sandbox mode (no external email dispatched)."
+      );
+    } catch (err) {
+      setError(
+        err instanceof ApiError ? err.message : "Action failed — approve draft first."
+      );
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleDelete = async () => {
+    if (!selected || !isAdmin) return;
+    setBusy(true);
+    setError(null);
+    setFeedback(null);
+    try {
+      await apiRequest(`/communications/${selected.id}`, { method: "DELETE" });
+      const nextList = comms.filter((c) => c.id !== selected.id);
+      setComms(nextList);
+      selectComm(nextList[0] ?? null);
+      setFeedback("Draft deleted and recorded in audit trail.");
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : "Delete failed.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const canDeliver =
+    selected &&
+    (selected.status === "approved" ||
+      selected.status === "copied" ||
+      selected.status === "sent_sandbox");
+  const isLocked =
+    selected &&
+    (selected.status === "sent_sandbox" || selected.status === "cancelled");
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h1 className="text-2xl font-semibold tracking-tight text-[#172923]">
+            Candidate Communications
+          </h1>
+          <p className="mt-0.5 text-sm text-[#63716A]">
+            Draft confirmations, interview invites, reminders, and updates.
+            Human approval is mandatory before copying or sandbox logging.
+          </p>
+        </div>
+        <Select
+          aria-label="Filter communications by status"
+          className="sm:w-52"
+          value={statusFilter}
+          onChange={(e) => setStatusFilter(e.target.value)}
+        >
+          <option value="">All statuses</option>
+          {(["draft", "approved", "copied", "sent_sandbox"] as CommunicationStatus[]).map(
+            (s) => (
+              <option key={s} value={s}>
+                {formatLabel(s)}
+              </option>
+            )
+          )}
+        </Select>
+      </div>
+
+      <Alert
+        tone="info"
+        message="Local sandbox mode (₹0): SmartHire never auto-sends external emails. Approve a draft to copy it to your email client or log a sandbox send."
+      />
+
+      {error && <Alert tone="error" message={error} />}
+      {feedback && <Alert tone="success" message={feedback} />}
+
+      <Card className="p-6">
+        <h2 className="mb-4 flex items-center gap-2 text-sm font-semibold text-[#172923]">
+          <Sparkles className="h-4 w-4 text-[#B79A62]" />
+          Generate Editable Communication Draft
+        </h2>
+        <form onSubmit={(e) => void handleDraft(e)} className="space-y-4">
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <Field label="Application" required>
+              <Select
+                required
+                value={appId}
+                onChange={(e) => setAppId(e.target.value)}
+              >
+                <option value="">Select candidate &amp; role...</option>
+                {applications.map((a) => (
+                  <option key={a.id} value={a.id}>
+                    {a.candidate_name} — {a.job_title}
+                  </option>
+                ))}
+              </Select>
+            </Field>
+            <Field label="Message type">
+              <Select
+                value={commType}
+                onChange={(e) => setCommType(e.target.value as CommunicationType)}
+              >
+                {COMM_TYPES.map((t) => (
+                  <option key={t} value={t}>
+                    {formatLabel(t)}
+                  </option>
+                ))}
+              </Select>
+            </Field>
+            <Field label="Tone">
+              <Select
+                value={tone}
+                onChange={(e) =>
+                  setTone(e.target.value as "professional" | "warm" | "formal")
+                }
+              >
+                <option value="professional">Professional</option>
+                <option value="warm">Warm</option>
+                <option value="formal">Formal</option>
+              </Select>
+            </Field>
+            <Field label="Optional recruiter context">
+              <Input
+                placeholder="e.g. panel name or prep note"
+                value={customNotes}
+                onChange={(e) => setCustomNotes(e.target.value)}
+              />
+            </Field>
+          </div>
+          <div className="flex justify-end">
+            <Button type="submit" loading={busy} disabled={!appId}>
+              <Sparkles className="h-4 w-4" /> Draft with SmartHire
+            </Button>
+          </div>
+        </form>
+      </Card>
+
+      {loading ? (
+        <PageLoader label="Loading communication drafts..." />
+      ) : (
+        <div className="grid gap-6 lg:grid-cols-12">
+          <div className="space-y-2.5 lg:col-span-4">
+            {comms.length === 0 ? (
+              <EmptyState
+                icon={<Mail className="h-5 w-5" />}
+                title="No communication drafts"
+                description="Generate an editable confirmation, interview invite, reminder, or status update above."
+              />
+            ) : (
+              comms.map((item) => (
+                <Card
+                  key={item.id}
+                  onClick={() => selectComm(item)}
+                  className={`cursor-pointer p-4 transition-colors hover:border-[#6D9C82] ${
+                    selected?.id === item.id
+                      ? "border-[#173B32] ring-1 ring-[#173B32]/20"
+                      : ""
+                  }`}
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-semibold text-[#172923]">
+                        {item.candidate_name}
+                      </p>
+                      <p className="truncate text-xs text-[#63716A]">
+                        {formatLabel(item.comm_type)} · {item.job_title}
+                      </p>
+                      <p className="mt-1 text-[11px] text-[#89948D]">
+                        {formatDate(item.created_at)}
+                      </p>
+                    </div>
+                    <Badge tone={statusBadgeTone(item.status)}>
+                      {formatLabel(item.status)}
+                    </Badge>
+                  </div>
+                </Card>
+              ))
+            )}
+          </div>
+
+          <div className="lg:col-span-8">
+            {!selected ? (
+              <EmptyState
+                icon={<Mail className="h-5 w-5" />}
+                title="Select a draft"
+                description="Choose a communication draft to verify placeholders, edit text, approve, and copy."
+              />
+            ) : (
+              <Card className="space-y-4 p-6">
+                <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#E1E6DF] pb-4">
+                  <div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h2 className="text-base font-semibold text-[#172923]">
+                        {selected.candidate_name}
+                      </h2>
+                      <Badge tone={statusBadgeTone(selected.status)}>
+                        {formatLabel(selected.status)}
+                      </Badge>
+                      <Badge tone="neutral">
+                        {formatLabel(selected.source_origin)}
+                      </Badge>
+                    </div>
+                    <p className="mt-0.5 text-xs text-[#63716A]">
+                      To: {selected.recipient_email} · {selected.job_title}
+                    </p>
+                  </div>
+                  {isAdmin && (
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => void handleDelete()}
+                      disabled={busy}
+                      className="text-[#C75A55] hover:bg-[#FAECEB]"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" /> Delete
+                    </Button>
+                  )}
+                </div>
+
+                {selected.placeholders_to_verify.length > 0 && (
+                  <div className="rounded-lg border border-[#ECD9B4] bg-[#FBF4E7] p-3 text-xs text-[#9A6A22]">
+                    <p className="flex items-center gap-1.5 font-semibold">
+                      <AlertTriangle className="h-3.5 w-3.5" />
+                      Verify before approving:
+                    </p>
+                    <p className="mt-1">
+                      {selected.placeholders_to_verify.join(" · ")}
+                    </p>
+                  </div>
+                )}
+
+                <Field label="Subject">
+                  <Input
+                    value={editSubject}
+                    disabled={Boolean(isLocked)}
+                    onChange={(e) => setEditSubject(e.target.value)}
+                  />
+                </Field>
+                <Field label="Email body draft">
+                  <Textarea
+                    rows={11}
+                    value={editBody}
+                    disabled={Boolean(isLocked)}
+                    onChange={(e) => setEditBody(e.target.value)}
+                  />
+                </Field>
+
+                <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#E1E6DF] pt-4">
+                  <div className="flex flex-wrap gap-2">
+                    {!isLocked && (
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        loading={busy}
+                        onClick={() => void handleSaveEdits()}
+                      >
+                        Save Edits
+                      </Button>
+                    )}
+                    {selected.status === "draft" && (
+                      <Button
+                        size="sm"
+                        loading={busy}
+                        onClick={() => void handleApprove()}
+                      >
+                        <CheckCircle2 className="h-3.5 w-3.5" /> Approve Draft
+                      </Button>
+                    )}
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      disabled={!canDeliver || busy}
+                      onClick={() => void handleMarkSent("copied")}
+                    >
+                      <Copy className="h-3.5 w-3.5" /> Copy Approved
+                    </Button>
+                    <Button
+                      size="sm"
+                      disabled={!canDeliver || busy}
+                      onClick={() => void handleMarkSent("sent_sandbox")}
+                    >
+                      <Send className="h-3.5 w-3.5" /> Log Sandbox Send
+                    </Button>
+                  </div>
+                </div>
+              </Card>
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+export default function CommunicationsPage() {
+  return (
+    <Suspense fallback={<PageLoader label="Loading communications..." />}>
+      <CommunicationsWorkspace />
+    </Suspense>
+  );
+}

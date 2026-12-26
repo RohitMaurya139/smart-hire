@@ -1,11 +1,13 @@
 "use client";
 
 import React, { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
 import {
   CalendarClock,
   CheckCircle2,
   ClipboardList,
   Copy,
+  Mail,
   Plus,
   Sparkles,
   X,
@@ -55,6 +57,7 @@ interface InterviewItem {
   candidate_name: string;
   round_name: string;
   interview_type: string;
+  scheduled_start: string | null;
   duration_minutes: number;
   timezone: string;
   meeting_location: string | null;
@@ -74,9 +77,14 @@ export default function InterviewsPage() {
   const [appId, setAppId] = useState("");
   const [roundName, setRoundName] = useState("Technical Round 1");
   const [intType, setIntType] = useState("technical");
+  const [scheduledStart, setScheduledStart] = useState("");
   const [timezone, setTimezone] = useState("Asia/Kolkata");
   const [duration, setDuration] = useState("45");
   const [location, setLocation] = useState("");
+
+  const [editStart, setEditStart] = useState("");
+  const [editLocation, setEditLocation] = useState("");
+  const [editStatus, setEditStatus] = useState("scheduled");
 
   const [fbStrengths, setFbStrengths] = useState("");
   const [fbConcerns, setFbConcerns] = useState("");
@@ -126,6 +134,7 @@ export default function InterviewsPage() {
           application_id: appId,
           round_name: roundName,
           interview_type: intType,
+          scheduled_start: scheduledStart ? new Date(scheduledStart).toISOString() : null,
           duration_minutes: Number(duration),
           timezone,
           meeting_location: location || null,
@@ -133,6 +142,10 @@ export default function InterviewsPage() {
       });
       setInterviews((prev) => [created, ...prev]);
       setSelected(created);
+      setEditStart(created.scheduled_start ? created.scheduled_start.slice(0, 16) : "");
+      setEditLocation(created.meeting_location ?? "");
+      setEditStatus(created.status);
+      setScheduledStart("");
       setShowCreate(false);
       setFeedback("Interview scheduled with editable invite draft.");
     } catch (err) {
@@ -214,6 +227,38 @@ export default function InterviewsPage() {
     setFeedback("Invitation draft copied to clipboard.");
   };
 
+  const selectInterview = (item: InterviewItem) => {
+    setSelected(item);
+    setEditStart(item.scheduled_start ? item.scheduled_start.slice(0, 16) : "");
+    setEditLocation(item.meeting_location ?? "");
+    setEditStatus(item.status);
+  };
+
+  const handleUpdateInterview = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!selected) return;
+    setBusy(true);
+    setError(null);
+    setFeedback(null);
+    try {
+      const updated = await apiRequest<InterviewItem>(`/interviews/${selected.id}`, {
+        method: "PATCH",
+        body: {
+          scheduled_start: editStart ? new Date(editStart).toISOString() : null,
+          meeting_location: editLocation || null,
+          status: editStatus,
+        },
+      });
+      setInterviews((prev) => prev.map((i) => (i.id === updated.id ? updated : i)));
+      selectInterview(updated);
+      setFeedback("Interview updated and invite draft refreshed (audit logged).");
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : "Failed to update interview.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
   if (loading) return <PageLoader label="Loading interviews..." />;
 
   return (
@@ -271,6 +316,13 @@ export default function InterviewsPage() {
                   <option value="hr">HR</option>
                 </Select>
               </Field>
+              <Field label="Scheduled date & time">
+                <Input
+                  type="datetime-local"
+                  value={scheduledStart}
+                  onChange={(e) => setScheduledStart(e.target.value)}
+                />
+              </Field>
               <Field label="Timezone">
                 <Input value={timezone} onChange={(e) => setTimezone(e.target.value)} />
               </Field>
@@ -312,7 +364,7 @@ export default function InterviewsPage() {
             interviews.map((i) => (
               <Card
                 key={i.id}
-                onClick={() => setSelected(i)}
+                onClick={() => selectInterview(i)}
                 className={`cursor-pointer p-4 transition-colors hover:border-[#6D9C82] ${
                   selected?.id === i.id ? "border-[#173B32] ring-1 ring-[#173B32]/20" : ""
                 }`}
@@ -355,6 +407,12 @@ export default function InterviewsPage() {
                     </p>
                   </div>
                   <div className="flex flex-wrap gap-2">
+                    <Link
+                      href={`/dashboard/communications?application_id=${selected.application_id}&interview_id=${selected.id}&comm_type=interview_invitation`}
+                      className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[#E1E6DF] bg-white px-3 text-xs font-medium text-[#173B32] hover:bg-[#EDF2EC]"
+                    >
+                      <Mail className="h-3.5 w-3.5" /> Draft Invite / Reminder
+                    </Link>
                     <Button variant="secondary" size="sm" onClick={() => void copyInvite()}>
                       <Copy className="h-3.5 w-3.5" /> Copy Invite
                     </Button>
@@ -363,6 +421,41 @@ export default function InterviewsPage() {
                     </Button>
                   </div>
                 </div>
+
+                <form
+                  onSubmit={(e) => void handleUpdateInterview(e)}
+                  className="grid gap-3 rounded-xl border border-[#E1E6DF] bg-[#EAF0E9]/40 p-4 sm:grid-cols-4"
+                >
+                  <Field label="Reschedule date & time">
+                    <Input
+                      type="datetime-local"
+                      value={editStart}
+                      onChange={(e) => setEditStart(e.target.value)}
+                    />
+                  </Field>
+                  <Field label="Link / location">
+                    <Input
+                      value={editLocation}
+                      onChange={(e) => setEditLocation(e.target.value)}
+                    />
+                  </Field>
+                  <Field label="Status">
+                    <Select
+                      value={editStatus}
+                      onChange={(e) => setEditStatus(e.target.value)}
+                    >
+                      <option value="scheduled">Scheduled</option>
+                      <option value="rescheduled">Rescheduled</option>
+                      <option value="completed">Completed</option>
+                      <option value="cancelled">Cancelled</option>
+                    </Select>
+                  </Field>
+                  <div className="flex items-end">
+                    <Button type="submit" size="sm" loading={busy} className="w-full">
+                      Update Schedule
+                    </Button>
+                  </div>
+                </form>
 
                 <div className="space-y-2.5">
                   <h3 className="text-xs font-semibold uppercase tracking-wide text-[#63716A]">

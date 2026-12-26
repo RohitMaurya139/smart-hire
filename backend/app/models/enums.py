@@ -101,3 +101,19 @@ class QuestionDifficulty(StrEnum):
     EASY = "easy"
     MEDIUM = "medium"
     HARD = "hard"
+
+
+class CommunicationType(StrEnum):
+    APPLICATION_CONFIRMATION = "application_confirmation"
+    INTERVIEW_INVITATION = "interview_invitation"
+    INTERVIEW_REMINDER = "interview_reminder"
+    FOLLOW_UP = "follow_up"
+    STATUS_UPDATE = "status_update"
+
+
+class CommunicationStatus(StrEnum):
+    DRAFT = "draft"
+    APPROVED = "approved"
+    SENT_SANDBOX = "sent_sandbox"
+    COPIED = "copied"
+    CANCELLED = "cancelled"

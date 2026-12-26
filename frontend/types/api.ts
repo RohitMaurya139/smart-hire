@@ -192,3 +192,36 @@ export interface AnalyticsOverview {
   recent_activity: ActivityLogItem[];
   ai_provider_mode: string;
 }
+
+export type CommunicationType =
+  | "application_confirmation"
+  | "interview_invitation"
+  | "interview_reminder"
+  | "follow_up"
+  | "status_update";
+
+export type CommunicationStatus =
+  | "draft"
+  | "approved"
+  | "sent_sandbox"
+  | "copied"
+  | "cancelled";
+
+export interface CommunicationItem {
+  id: string;
+  organization_id: string;
+  application_id: string;
+  job_title: string;
+  candidate_name: string;
+  recipient_email: string;
+  comm_type: CommunicationType;
+  subject: string;
+  body_draft: string;
+  status: CommunicationStatus;
+  source_origin: string;
+  placeholders_to_verify: string[];
+  approved_by_id: string | null;
+  approved_at: string | null;
+  sent_at: string | null;
+  created_at: string;
+}

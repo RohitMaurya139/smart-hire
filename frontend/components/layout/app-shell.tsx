@@ -13,6 +13,7 @@ import {
   KanbanSquare,
   LayoutDashboard,
   LogOut,
+  Mail,
   Menu,
   Plus,
   Settings,
@@ -52,6 +53,12 @@ const NAV_ITEMS: NavItem[] = [
     label: "Interviews",
     icon: CalendarClock,
     phaseBadge: "P3",
+  },
+  {
+    href: "/dashboard/communications",
+    label: "Communications",
+    icon: Mail,
+    phaseBadge: "P4",
   },
   {
     href: "/dashboard/assistant",

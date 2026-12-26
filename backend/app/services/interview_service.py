@@ -19,6 +19,7 @@ from app.schemas.phase3 import (
     InterviewQuestionResponse,
     InterviewResponse,
     InterviewStatusUpdateRequest,
+    InterviewUpdateRequest,
     QuestionUpdateRequest,
 )
 from app.services.ai_service import create_ai_router
@@ -166,6 +167,59 @@ class InterviewService:
             entity_id=obj.id,
             action="interview_status_changed",
             metadata={"from": prev, "to": obj.status},
+        )
+        self.db.commit()
+        return self.get_interview(org_id=org_id, interview_id=obj.id)
+
+    def update_interview(
+        self,
+        *,
+        org_id: str,
+        actor_user_id: str,
+        actor_role: str,
+        interview_id: str,
+        payload: InterviewUpdateRequest,
+    ) -> InterviewResponse:
+        require_role(actor_role, RECRUITING_ROLES)
+        obj = self._get_or_404(org_id, interview_id)
+        app = self.app_repo.get_by_id(org_id, obj.application_id)
+
+        if payload.round_name is not None:
+            obj.round_name = payload.round_name.strip()
+        if "scheduled_start" in payload.model_fields_set:
+            obj.scheduled_start = payload.scheduled_start
+        if payload.duration_minutes is not None:
+            obj.duration_minutes = payload.duration_minutes
+        if payload.timezone is not None:
+            obj.timezone = payload.timezone.strip() or "Asia/Kolkata"
+        if "meeting_location" in payload.model_fields_set:
+            obj.meeting_location = payload.meeting_location
+        if payload.status is not None:
+            obj.status = payload.status.value
+
+        when_text = (
+            f"{obj.scheduled_start.isoformat()} ({obj.timezone})"
+            if obj.scheduled_start
+            else f"Date/time to be confirmed ({obj.timezone})"
+        )
+        job_title = app.job.title if (app and app.job) else "Open Role"
+        cand_name = app.candidate.full_name if (app and app.candidate) else "Candidate"
+        obj.invitation_draft = (
+            f"Subject: Interview Invitation — {job_title} ({obj.round_name})\n\n"
+            f"Hi {cand_name},\n\n"
+            f"We would like to invite you to {obj.round_name} for the {job_title} role.\n"
+            f"Time: {when_text}\n"
+            f"Duration: {obj.duration_minutes} minutes\n"
+            f"Location / Link: {obj.meeting_location or 'To be shared'}\n\n"
+            "Please reply to confirm your availability. (Editable draft — review before sending.)"
+        )
+        self.audit_repo.log(
+            organization_id=org_id,
+            actor_user_id=actor_user_id,
+            entity_type="interview",
+            entity_id=obj.id,
+            action="interview_updated",
+            metadata={"status": obj.status, "timezone": obj.timezone},
         )
         self.db.commit()
         return self.get_interview(org_id=org_id, interview_id=obj.id)

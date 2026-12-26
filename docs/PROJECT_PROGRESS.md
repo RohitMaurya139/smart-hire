@@ -1,8 +1,8 @@
 # Project Progress — SmartHire
 
 > **Last Updated:** 2026-12-27
-> **Current Phase:** Phase 3 — AI Recruitment Workflows (Complete & Verified)
-> **Overall Status:** Every sidebar route in SmartHire is now live and connected to FastAPI (`/api/v1`). `32/32` backend tests, `ruff`, `tsc --noEmit`, and `21/21` Next.js 15.5.31 static routes all pass.
+> **Current Phase:** Phase 4 — Recruitment Automation (Complete & Verified)
+> **Overall Status:** Phases 0–4 complete and verified. `34/34` backend tests, `0` ruff errors, `tsc --noEmit`, and `22/22` Next.js 15.5.31 static routes all pass.
 
 ---
 
@@ -83,9 +83,18 @@
   - Replaced final roadmap stubs with live `/dashboard/interviews` and `/dashboard/assistant` workspaces.
   - Logged `docs/session-logs/008-phase3-ai-workflows.md`.
 
+- **Phase 4 — Recruitment Automation (2026-12-27):**
+  - Added `CommunicationType`, `CommunicationStatus`, and `Communication` ORM model matching `docs/DATABASE_SCHEMA.md`.
+  - Added `ai_engine/workflows/comm_drafter.py` routing via `LLMRouter.generate_structured(..., task=AITask.COMMUNICATION_DRAFT)` with deterministic polite mock templates and `placeholders_to_verify`.
+  - Added `backend/app/schemas/phase4.py`, `backend/app/repositories/communication_repo.py`, `backend/app/services/communication_service.py` (strict human approval gate, edit-resets-approval, locked post-send, local sandbox/copy logging, tenant isolation, full audit logs), and `backend/app/api/v1/communications.py`.
+  - Added `PATCH /api/v1/interviews/{interview_id}` (`InterviewUpdateRequest`) for timezone-safe rescheduling, meeting link updates, status changes, and invite draft refresh.
+  - Built `/dashboard/communications` (new `AppShell` sidebar item), upgraded `/dashboard/applications` Kanban with native HTML5 drag-and-drop + human confirmation modal & reason input (retaining dropdown fallback), upgraded `/dashboard/interviews` with `datetime-local` scheduling/rescheduling & quick link to Communications, and added a filterable paginated Organization Activity Timeline to `/dashboard/analytics`.
+  - Added `backend/tests/test_phase4_automation.py` (2 comprehensive tests covering approval gate, edit/re-approve reset, cross-tenant isolation, audit trail, and interview rescheduling).
+  - Logged `docs/session-logs/009-phase4-recruitment-automation.md`.
+
 ## Currently Being Developed
 
-- None actively executing — pre-Phase 2 hygiene complete. Ready to begin **Phase 2: Resume Intelligence**. See [`CURRENT_TASK.md`](./CURRENT_TASK.md).
+- None actively executing — Phase 4 complete & verified. Ready to begin **Phase 5: Analytics & SaaS Readiness** (and initial Alembic migration against PostgreSQL 16). See [`CURRENT_TASK.md`](./CURRENT_TASK.md).
 
 ## Pending Tasks
 
@@ -108,16 +117,16 @@
 
 | Check | Command | Result |
 |---|---|---|
-| Backend unit, API, RBAC, tenant isolation, multi-LLM, discovery, embeddings, OAuth, Phase 2 & Phase 3 tests | `backend\.venv\Scripts\pytest.exe backend -v` | **PASS** — 32 passed, 1 warning in 9.06s |
+| Backend unit, API, RBAC, tenant isolation, multi-LLM, discovery, embeddings, OAuth, Phase 2, Phase 3 & Phase 4 tests | `backend\.venv\Scripts\pytest.exe backend -v` | **PASS** — 34 passed, 1 warning in 8.82s |
 | Python lint & formatting | `backend\.venv\Scripts\ruff.exe check --config backend\pyproject.toml ai_engine backend scripts` | **PASS** — All checks passed (0 errors) |
 | Synthetic DB seed (updated schema) | `backend\.venv\Scripts\python.exe scripts\seed_dev.py` | **PASS** — Seeded `Kaveri Tech Solutions` (3 jobs, 5 candidates, 1 org) |
 | Frontend TypeScript strict check | `pnpm.cmd --dir frontend run typecheck` | **PASS** — 0 errors |
-| Frontend production build | `pnpm.cmd --dir frontend run build` | **PASS** — 21/21 routes built cleanly (Next.js 15.5.31) |
+| Frontend production build | `pnpm.cmd --dir frontend run build` | **PASS** — 22/22 routes built cleanly (Next.js 15.5.31) |
 | Secret & `.env` hygiene scan | PowerShell recursive regex + filename scan | **PASS** — 0 stray `.env` files, 0 secret matches |
 
 ## Next Implementation Milestone
 
-Start **Phase 2: Resume Intelligence** — storage abstraction, secure PDF/DOCX validation, local text extraction, DB migration for resume/matching tables, LangGraph parsing & explainable matching via `create_ai_router()`, public job apply form with consent, and `/dashboard/resumes` UI.
+Start **Phase 5: Analytics & SaaS Readiness** (Recharts funnel & time-in-stage charts, member deactivation & invite acceptance UX, advanced filtering & privacy-safe CSV export, `ai_runs` usage dashboard, onboarding module) plus initial Alembic migration against PostgreSQL 16.
 
 ## Recently Modified Files
 
