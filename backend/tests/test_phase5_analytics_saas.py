@@ -187,7 +187,14 @@ def test_onboarding_records_lifecycle_and_isolation(client: TestClient) -> None:
     )
     assert too_early.status_code == 409
 
-    # Move to selected, then create onboarding record
+    # Test manual onboarding creation path with Autopilot disabled
+    client.patch(
+        "/api/v1/organizations/current",
+        headers=headers_a,
+        json={"autopilot_enabled": False},
+    )
+
+    # Move to selected, then create onboarding record manually
     client.patch(
         f"/api/v1/applications/{app_id}/stage",
         headers=headers_a,

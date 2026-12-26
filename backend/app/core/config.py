@@ -26,6 +26,11 @@ class Settings(BaseSettings):
     jwt_algorithm: str = "HS256"
     jwt_access_token_expire_minutes: int = 1440
 
+    # Baseline in-memory rate limiting (per IP per minute; zero Redis cost)
+    rate_limit_enabled: bool = True
+    rate_limit_auth_per_minute: int = 30
+    rate_limit_public_apply_per_minute: int = 20
+
     cors_origins: str = "http://localhost:3000"
 
     # Defaults to local SQLite ONLY when no DATABASE_URL env var is supplied,
@@ -92,6 +97,25 @@ class Settings(BaseSettings):
     google_client_secret: str = ""
     google_redirect_uri: str = "http://localhost:8000/api/v1/auth/google/callback"
     frontend_url: str = "http://localhost:3000"
+
+    # --- Email Delivery (backend-only; default 'sandbox' = zero external emails sent) ---
+    email_backend: str = "sandbox"
+    smtp_host: str = "smtp.gmail.com"
+    smtp_port: int = 587
+    smtp_username: str = ""
+    smtp_password: str = ""
+    smtp_from_email: str = ""
+    smtp_from_name: str = "SmartHire"
+    smtp_use_tls: bool = True
+
+    @property
+    def smtp_configured(self) -> bool:
+        return bool(
+            self.smtp_host.strip()
+            and self.smtp_username.strip()
+            and self.smtp_password.strip()
+            and (self.smtp_from_email.strip() or self.smtp_username.strip())
+        )
 
     @property
     def google_oauth_enabled(self) -> bool:

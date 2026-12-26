@@ -16,6 +16,7 @@ from app.schemas.application import (
     ApplicationStageUpdateRequest,
 )
 from app.schemas.common import PaginatedResponse
+from app.services.autopilot_service import AutopilotService
 from sqlalchemy.orm import Session
 
 
@@ -27,7 +28,9 @@ class ApplicationService:
         self.candidate_repo = CandidateRepository(db)
         self.audit_repo = AuditRepository(db)
 
-    def _to_response(self, app: Application) -> ApplicationResponse:
+    def _to_response(
+        self, app: Application, *, autopilot_actions: list[str] | None = None
+    ) -> ApplicationResponse:
         return ApplicationResponse(
             id=app.id,
             organization_id=app.organization_id,
@@ -46,6 +49,7 @@ class ApplicationService:
             stage_updated_at=app.stage_updated_at,
             created_at=app.created_at,
             updated_at=app.updated_at,
+            autopilot_actions=list(autopilot_actions or []),
         )
 
     def list_applications(
@@ -118,9 +122,14 @@ class ApplicationService:
             metadata={"job_id": job.id, "stage": app.stage},
         )
         self.db.commit()
+        actions = AutopilotService(self.db).on_application_received(
+            org_id=org_id,
+            application_id=app.id,
+            actor_user_id=actor_user_id,
+        )
         loaded = self.app_repo.get_by_id(org_id, app.id)
         assert loaded is not None
-        return self._to_response(loaded)
+        return self._to_response(loaded, autopilot_actions=actions)
 
     def update_stage(
         self,
@@ -151,9 +160,16 @@ class ApplicationService:
             metadata={"from": previous_stage, "to": app.stage, "human_decision": True},
         )
         self.db.commit()
+        actions = AutopilotService(self.db).on_stage_changed(
+            org_id=org_id,
+            application_id=app.id,
+            previous_stage=previous_stage,
+            new_stage=app.stage,
+            actor_user_id=actor_user_id,
+        )
         loaded = self.app_repo.get_by_id(org_id, app.id)
         assert loaded is not None
-        return self._to_response(loaded)
+        return self._to_response(loaded, autopilot_actions=actions)
 
     def update_notes(
         self,

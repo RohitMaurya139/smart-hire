@@ -71,6 +71,7 @@ class OrganizationSummary(ORMBaseSchema):
     default_timezone: str
     default_currency: str
     retention_days: int
+    autopilot_enabled: bool = True
 
 
 class MembershipSummary(BaseModel):

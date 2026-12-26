@@ -147,19 +147,12 @@ export default function LandingPage() {
           <div className="mx-auto max-w-6xl px-4 sm:px-6">
             <div className="mx-auto max-w-3xl text-center">
               <FadeIn>
-                <span className="inline-flex items-center gap-2 rounded-full border border-[#B79A62]/40 bg-[#173B32] px-3.5 py-1 text-xs font-medium text-[#F5F1E8]">
-                  <span className="h-1.5 w-1.5 rounded-full bg-[#B79A62]" />
-                  AI-powered Recruitment &amp; HR Automation Platform
-                </span>
-              </FadeIn>
-
-              <FadeIn delay={0.06}>
-                <h1 className="mt-6 text-4xl font-semibold leading-[1.06] tracking-[-0.03em] text-[#F5F1E8] sm:text-5xl lg:text-[58px]">
+                <h1 className="text-4xl font-semibold leading-[1.06] tracking-[-0.03em] text-[#F5F1E8] sm:text-5xl lg:text-[58px]">
                   Hire Smarter. Grow Faster.
                 </h1>
               </FadeIn>
 
-              <FadeIn delay={0.12}>
+              <FadeIn delay={0.06}>
                 <p className="mx-auto mt-5 max-w-2xl text-[15px] leading-relaxed text-[#A8B8A7] sm:text-base">
                   SmartHire brings jobs, structured resumes, explainable
                   candidate matching, interview assistance, and hiring pipelines
@@ -168,7 +161,7 @@ export default function LandingPage() {
                 </p>
               </FadeIn>
 
-              <FadeIn delay={0.18}>
+              <FadeIn delay={0.12}>
                 <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
                   <Link
                     href="/register"

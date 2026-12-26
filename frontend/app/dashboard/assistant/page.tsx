@@ -14,10 +14,18 @@ import {
 } from "@/components/ui/primitives";
 import { ApiError, apiRequest } from "@/lib/api";
 
+interface AgentStep {
+  node: string;
+  tool: string;
+  summary: string;
+}
+
 interface ChatTurn {
   role: "user" | "assistant";
   text: string;
   tools?: string[];
+  agentSteps?: AgentStep[];
+  graphEngine?: string;
   provider?: string;
   model?: string;
   requiresConfirmation?: boolean;
@@ -58,6 +66,8 @@ export default function AssistantPage() {
       const res = await apiRequest<{
         reply: string;
         tools_used: string[];
+        agent_steps: AgentStep[];
+        graph_engine: string;
         provider: string;
         model: string;
         requires_confirmation: boolean;
@@ -68,6 +78,8 @@ export default function AssistantPage() {
           role: "assistant",
           text: res.reply,
           tools: res.tools_used,
+          agentSteps: res.agent_steps,
+          graphEngine: res.graph_engine,
           provider: res.provider,
           model: res.model,
           requiresConfirmation: res.requires_confirmation,
@@ -145,9 +157,10 @@ export default function AssistantPage() {
         <Card className="flex min-h-[420px] flex-col p-6">
           <div className="mb-4 flex flex-wrap gap-2">
             {[
+              "Prepare interview questions and invite drafts for top 2 Python applicants",
+              "Find candidates matching React or FastAPI",
               "Summarize our hiring pipeline",
               "How many scheduled interviews do we have?",
-              "List our active jobs",
             ].map((chip) => (
               <button
                 key={chip}
@@ -199,6 +212,25 @@ export default function AssistantPage() {
                       ))}
                     </div>
                   )}
+                  {turn.role === "assistant" &&
+                    turn.agentSteps &&
+                    turn.agentSteps.length > 0 && (
+                      <div className="mt-2.5 rounded-lg border border-[#E1E6DF] bg-white/80 p-2.5 text-[11px]">
+                        <p className="mb-1 font-semibold uppercase tracking-wide text-[#63716A]">
+                          LangGraph Execution Trace ({turn.agentSteps.length} steps)
+                        </p>
+                        <ol className="space-y-0.5 text-[#172923]">
+                          {turn.agentSteps.map((st, sIdx) => (
+                            <li key={`${st.node}-${sIdx}`}>
+                              <span className="font-mono font-semibold text-[#173B32]">
+                                {sIdx + 1}. {st.node}
+                              </span>{" "}
+                              <span className="text-[#63716A]">— {st.summary}</span>
+                            </li>
+                          ))}
+                        </ol>
+                      </div>
+                    )}
                 </div>
               ))
             )}

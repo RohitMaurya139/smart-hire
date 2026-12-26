@@ -25,11 +25,13 @@ class MatchingService:
         self,
         *,
         org_id: str,
-        actor_user_id: str,
-        actor_role: str,
+        actor_user_id: str | None,
+        actor_role: str | None,
         application_id: str,
+        skip_role_check: bool = False,
     ) -> MatchingRunResponse:
-        require_role(actor_role, RECRUITING_ROLES)
+        if not skip_role_check:
+            require_role(actor_role or "", RECRUITING_ROLES)
         application = self.app_repo.get_by_id(org_id, application_id)
         if not application:
             raise NotFoundError("Application not found.")

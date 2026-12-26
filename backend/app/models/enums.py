@@ -115,6 +115,8 @@ class CommunicationStatus(StrEnum):
     DRAFT = "draft"
     APPROVED = "approved"
     SENT_SANDBOX = "sent_sandbox"
+    SENT = "sent"
+    FAILED = "failed"
     COPIED = "copied"
     CANCELLED = "cancelled"
 

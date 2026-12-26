@@ -98,3 +98,30 @@ class PublicApplyResponse(BaseModel):
     resume_id: str
     processing_status: str
     message: str
+    autopilot_actions: list[str] = []
+
+
+class BulkResumeItemResult(BaseModel):
+    filename: str
+    status: str
+    resume_id: str | None = None
+    candidate_id: str | None = None
+    candidate_name: str | None = None
+    application_id: str | None = None
+    stage: str | None = None
+    coverage_percent: float | None = None
+    evidence_found: int = 0
+    needs_verification: int = 0
+    not_found: int = 0
+    skills_count: int = 0
+    error: str | None = None
+
+
+class BulkUploadResponse(BaseModel):
+    job_id: str
+    job_title: str
+    total_files: int
+    succeeded: int
+    needs_review: int
+    failed: int
+    items: list[BulkResumeItemResult]

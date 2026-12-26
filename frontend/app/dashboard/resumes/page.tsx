@@ -28,9 +28,37 @@ import { ApiError, apiFormRequest, apiRequest } from "@/lib/api";
 import { formatDate, formatLabel } from "@/lib/utils";
 import type {
   ApplicationItem,
+  ApplicationStage,
   CandidateItem,
+  JobItem,
   PaginatedResponse,
 } from "@/types/api";
+
+interface BulkResumeItemResult {
+  filename: string;
+  status: string;
+  resume_id: string | null;
+  candidate_id: string | null;
+  candidate_name: string | null;
+  application_id: string | null;
+  stage: string | null;
+  coverage_percent: number | null;
+  evidence_found: number;
+  needs_verification: number;
+  not_found: number;
+  skills_count: number;
+  error: string | null;
+}
+
+interface BulkUploadResponse {
+  job_id: string;
+  job_title: string;
+  total_files: number;
+  succeeded: number;
+  needs_review: number;
+  failed: number;
+  items: BulkResumeItemResult[];
+}
 
 interface ResumeFileItem {
   id: string;
@@ -105,9 +133,16 @@ export default function ResumeIntelligencePage() {
   const [resumes, setResumes] = useState<ResumeFileItem[]>([]);
   const [candidates, setCandidates] = useState<CandidateItem[]>([]);
   const [applications, setApplications] = useState<ApplicationItem[]>([]);
+  const [jobs, setJobs] = useState<JobItem[]>([]);
   const [selectedDetail, setSelectedDetail] = useState<ParsedDetail | null>(null);
   const [selectedAppId, setSelectedAppId] = useState("");
   const [matchRuns, setMatchRuns] = useState<MatchingRunItem[]>([]);
+
+  const [bulkJobId, setBulkJobId] = useState("");
+  const [bulkFiles, setBulkFiles] = useState<File[]>([]);
+  const [dragActive, setDragActive] = useState(false);
+  const [bulkBusy, setBulkBusy] = useState(false);
+  const [bulkResult, setBulkResult] = useState<BulkUploadResponse | null>(null);
 
   const [uploadFile, setUploadFile] = useState<File | null>(null);
   const [uploadCandidateId, setUploadCandidateId] = useState("");
@@ -120,14 +155,19 @@ export default function ResumeIntelligencePage() {
   const loadAll = useCallback(async () => {
     setLoading(true);
     try {
-      const [resList, candRes, appRes] = await Promise.all([
+      const [resList, candRes, appRes, jobRes] = await Promise.all([
         apiRequest<ResumeFileItem[]>("/resumes"),
         apiRequest<PaginatedResponse<CandidateItem>>("/candidates?page_size=100"),
         apiRequest<PaginatedResponse<ApplicationItem>>("/applications?page_size=100"),
+        apiRequest<PaginatedResponse<JobItem>>("/jobs?page_size=100"),
       ]);
       setResumes(resList);
       setCandidates(candRes.items);
       setApplications(appRes.items);
+      setJobs(jobRes.items);
+      if (jobRes.items.length > 0 && !bulkJobId) {
+        setBulkJobId(jobRes.items[0].id);
+      }
       if (appRes.items.length > 0 && !selectedAppId) {
         setSelectedAppId(appRes.items[0].id);
       }
@@ -137,7 +177,7 @@ export default function ResumeIntelligencePage() {
     } finally {
       setLoading(false);
     }
-  }, [selectedAppId]);
+  }, [selectedAppId, bulkJobId]);
 
   useEffect(() => {
     void loadAll();
@@ -159,6 +199,73 @@ export default function ResumeIntelligencePage() {
       setSelectedDetail(detail);
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "Unable to load parsed profile.");
+    }
+  };
+
+  const handleBulkSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!bulkJobId || bulkFiles.length === 0) return;
+    setBulkBusy(true);
+    setError(null);
+    setFeedback(null);
+    try {
+      const fd = new FormData();
+      fd.append("job_id", bulkJobId);
+      for (const file of bulkFiles) {
+        fd.append("files", file);
+      }
+      const res = await apiFormRequest<BulkUploadResponse>("/resumes/bulk-upload", fd);
+      setBulkResult(res);
+      setBulkFiles([]);
+      setFeedback(
+        `Batch complete for ${res.job_title}: ${res.succeeded} completed, ${res.needs_review} needs review, ${res.failed} failed.`
+      );
+      await loadAll();
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : "Bulk upload failed.");
+    } finally {
+      setBulkBusy(false);
+    }
+  };
+
+  const handleTriageMove = async (
+    item: BulkResumeItemResult,
+    stage: ApplicationStage
+  ) => {
+    if (!item.application_id) return;
+    setError(null);
+    setFeedback(null);
+    try {
+      const updated = await apiRequest<ApplicationItem>(
+        `/applications/${item.application_id}/stage`,
+        {
+          method: "PATCH",
+          body: {
+            stage,
+            decision_reason: `Approved from bulk triage queue to ${formatLabel(stage)}.`,
+          },
+        }
+      );
+      setBulkResult((prev) =>
+        prev
+          ? {
+              ...prev,
+              items: prev.items.map((row) =>
+                row.application_id === item.application_id ? { ...row, stage } : row
+              ),
+            }
+          : prev
+      );
+      const auto =
+        updated.autopilot_actions && updated.autopilot_actions.length > 0
+          ? ` Autopilot: ${updated.autopilot_actions.join(" · ")}.`
+          : "";
+      setFeedback(
+        `${item.candidate_name ?? item.filename} moved to ${formatLabel(stage)}.${auto}`
+      );
+      await loadAll();
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : "Stage update failed.");
     }
   };
 
@@ -252,7 +359,199 @@ export default function ResumeIntelligencePage() {
       {error && <Alert tone="error" message={error} />}
       {feedback && <Alert tone="success" message={feedback} />}
 
-      {/* Upload card */}
+      {/* Bulk Resume Upload & Triage Queue */}
+      <Card className="space-y-4 p-6">
+        <div className="flex flex-col gap-1">
+          <div className="flex items-center gap-2">
+            <Upload className="h-4 w-4 text-[#B79A62]" />
+            <h2 className="text-sm font-semibold text-[#172923]">
+              Bulk Resume Upload &amp; Triage Queue (up to 50 files)
+            </h2>
+          </div>
+          <p className="text-xs text-[#63716A]">
+            Drop multiple PDF/DOCX resumes onto a job. SmartHire validates,
+            extracts, parses, and matches each file independently, then displays
+            an evidence-sorted table for 1-click human review.
+          </p>
+        </div>
+
+        <form onSubmit={(e) => void handleBulkSubmit(e)} className="space-y-4">
+          <div className="grid gap-4 sm:grid-cols-3 sm:items-end">
+            <Field label="Target job" required>
+              <Select
+                required
+                value={bulkJobId}
+                onChange={(e) => setBulkJobId(e.target.value)}
+              >
+                <option value="">Select job...</option>
+                {jobs.map((j) => (
+                  <option key={j.id} value={j.id}>
+                    {j.title}
+                  </option>
+                ))}
+              </Select>
+            </Field>
+            <div className="sm:col-span-2">
+              <div
+                onDragOver={(e) => {
+                  e.preventDefault();
+                  setDragActive(true);
+                }}
+                onDragLeave={() => setDragActive(false)}
+                onDrop={(e) => {
+                  e.preventDefault();
+                  setDragActive(false);
+                  const dropped = Array.from(e.dataTransfer.files);
+                  if (dropped.length > 0) {
+                    setBulkFiles((prev) => [...prev, ...dropped].slice(0, 50));
+                  }
+                }}
+                className={`flex flex-wrap items-center justify-between gap-3 rounded-xl border border-dashed px-4 py-3 text-xs transition-colors ${
+                  dragActive
+                    ? "border-[#173B32] bg-[#EAF0E9]"
+                    : "border-[#CED5CC] bg-[#F5F1E8]/60"
+                }`}
+              >
+                <div className="min-w-0">
+                  <p className="font-medium text-[#172923]">
+                    {bulkFiles.length > 0
+                      ? `${bulkFiles.length} file${bulkFiles.length === 1 ? "" : "s"} queued`
+                      : "Drag & drop PDF/DOCX files here"}
+                  </p>
+                  <p className="text-[11px] text-[#63716A]">
+                    Partial failures are isolated so valid resumes always finish.
+                  </p>
+                </div>
+                <div className="flex items-center gap-2">
+                  {bulkFiles.length > 0 && (
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => setBulkFiles([])}
+                    >
+                      Clear
+                    </Button>
+                  )}
+                  <label className="cursor-pointer rounded-lg border border-[#E1E6DF] bg-white px-3 py-1.5 font-medium text-[#173B32] hover:bg-[#EDF2EC]">
+                    Browse Files
+                    <input
+                      type="file"
+                      multiple
+                      accept=".pdf,.docx"
+                      className="sr-only"
+                      onChange={(e) => {
+                        const picked = Array.from(e.target.files ?? []);
+                        if (picked.length > 0) {
+                          setBulkFiles((prev) => [...prev, ...picked].slice(0, 50));
+                        }
+                        e.target.value = "";
+                      }}
+                    />
+                  </label>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div className="flex justify-end">
+            <Button
+              type="submit"
+              loading={bulkBusy}
+              disabled={!bulkJobId || bulkFiles.length === 0}
+            >
+              Process Batch &amp; Triage
+            </Button>
+          </div>
+        </form>
+
+        {bulkResult && (
+          <div className="space-y-3 border-t border-[#E1E6DF] pt-4">
+            <div className="flex flex-wrap gap-2 text-xs">
+              <Badge tone="neutral">Total: {bulkResult.total_files}</Badge>
+              <Badge tone="green">Completed: {bulkResult.succeeded}</Badge>
+              <Badge tone="amber">Needs Review: {bulkResult.needs_review}</Badge>
+              <Badge tone="red">Failed: {bulkResult.failed}</Badge>
+            </div>
+            <div className="overflow-x-auto rounded-xl border border-[#E1E6DF]">
+              <table className="w-full text-left text-xs">
+                <thead className="border-b border-[#E1E6DF] bg-[#EAF0E9]/45 font-semibold uppercase tracking-wide text-[#63716A]">
+                  <tr>
+                    <th className="px-3 py-2.5">Candidate / File</th>
+                    <th className="px-3 py-2.5">Status</th>
+                    <th className="px-3 py-2.5">Coverage</th>
+                    <th className="px-3 py-2.5">Evidence (F / V / M)</th>
+                    <th className="px-3 py-2.5 text-right">Human Decision</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#E1E6DF]">
+                  {bulkResult.items.map((item, idx) => (
+                    <tr key={`${item.filename}-${idx}`}>
+                      <td className="px-3 py-2.5">
+                        <p className="font-semibold text-[#172923]">
+                          {item.candidate_name ?? item.filename}
+                        </p>
+                        <p className="text-[11px] text-[#63716A]">
+                          {item.error ?? `${item.filename} · ${item.skills_count} skills`}
+                        </p>
+                      </td>
+                      <td className="px-3 py-2.5">
+                        <Badge
+                          tone={
+                            item.status === "failed"
+                              ? "red"
+                              : item.status === "needs_review"
+                              ? "amber"
+                              : "green"
+                          }
+                        >
+                          {formatLabel(item.status)}
+                        </Badge>
+                      </td>
+                      <td className="px-3 py-2.5 font-semibold text-[#172923]">
+                        {item.coverage_percent != null
+                          ? `${item.coverage_percent}%`
+                          : "—"}
+                      </td>
+                      <td className="px-3 py-2.5 text-[#63716A]">
+                        {item.status === "failed"
+                          ? "—"
+                          : `${item.evidence_found} / ${item.needs_verification} / ${item.not_found}`}
+                      </td>
+                      <td className="px-3 py-2.5 text-right">
+                        {item.application_id && (
+                          <div className="inline-flex items-center gap-1.5">
+                            {item.stage && item.stage !== "applied" && (
+                              <Badge tone={statusBadgeTone(item.stage)}>
+                                {formatLabel(item.stage)}
+                              </Badge>
+                            )}
+                            <Button
+                              variant="secondary"
+                              size="sm"
+                              onClick={() => void handleTriageMove(item, "shortlisted")}
+                            >
+                              Shortlist
+                            </Button>
+                            <Button
+                              size="sm"
+                              onClick={() => void handleTriageMove(item, "interview")}
+                            >
+                              Interview
+                            </Button>
+                          </div>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        )}
+      </Card>
+
+      {/* Single Upload card */}
       <Card className="p-6">
         <div className="mb-4 flex items-center gap-2">
           <Upload className="h-4 w-4 text-[#173B32]" />

@@ -1,12 +1,13 @@
-# HireFlow AI
+# SmartHire
 
-**Hire Smarter. Screen Faster. Build Better Teams.**
+**Hire Smarter. Grow Faster.**
 
-Multi-tenant AI-powered Applicant Tracking System (ATS) and recruitment workflow automation SaaS built for SMBs, startups, and recruitment agencies — designed with **explainability, privacy, human control, and a ₹0 development budget**.
+Multi-tenant AI-powered Applicant Tracking System (ATS) and recruitment workflow automation SaaS built for SMBs, startups, and recruitment agencies — designed with **explainability, privacy, human control, and a ₹0 development budget**. *(Repository directory retained as `hireflow-ai/`.)*
 
 > **Permanent source of truth:** [`PROJECT_CONTEXT.md`](./PROJECT_CONTEXT.md)
 > **Live progress:** [`docs/PROJECT_PROGRESS.md`](./docs/PROJECT_PROGRESS.md)
 > **Decisions log:** [`docs/DECISIONS.md`](./docs/DECISIONS.md)
+> **Deployment guide:** [`docs/DEPLOYMENT_GUIDE.md`](./docs/DEPLOYMENT_GUIDE.md)
 
 ---
 
@@ -14,20 +15,15 @@ Multi-tenant AI-powered Applicant Tracking System (ATS) and recruitment workflow
 
 ```text
 hireflow-ai/
-├── frontend/     # Next.js (App Router), React, TypeScript strict, Tailwind CSS
-├── backend/      # FastAPI (/api/v1), Pydantic v2, SQLAlchemy 2.x, Alembic, pytest
-├── ai_engine/    # Provider-agnostic LLM adapter (mock default; Gemini/Groq/NVIDIA in Phase 2)
-├── docs/         # PRD, architecture, schema + ER diagram, API, AI design, security, roadmap
+├── frontend/     # Next.js 15.5 (App Router), React 19, TypeScript strict, Tailwind CSS, Recharts
+├── backend/      # FastAPI (/api/v1), Pydantic v2, SQLAlchemy 2.x, Alembic, pytest (42 tests)
+├── ai_engine/    # Centralized multi-LLM router (mock default; Gemini, Groq, NVIDIA) & embeddings
+├── docs/         # PRD, architecture, schema + ER diagram, API, AI design, security, deployment
 ├── scripts/      # Synthetic seed script (zero real PII)
 └── docker-compose.yml
 ```
 
 ## Quick Start (Local Development — ₹0)
-
-### Prerequisites
-- Python 3.11+ (or [`uv`](https://docs.astral.sh/uv/) — detected locally with Python 3.12.6)
-- Node.js 20+ (and `npm.cmd` / `pnpm.cmd` on Windows PowerShell if `.ps1` execution policy is restricted)
-- Optional: Docker Desktop for local PostgreSQL 16 (defaults to local SQLite file if `DATABASE_URL` isn't set)
 
 ### 1. Environment Configuration
 Copy `.env.example` to `.env` (never commit `.env`):
@@ -39,12 +35,17 @@ Copy-Item .env.example .env
 ```powershell
 docker compose up -d postgres
 ```
+Or run the full containerized stack (`postgres` + `backend` + `frontend`):
+```powershell
+docker compose --profile full up --build
+```
 
 ### 2. Backend Setup (`localhost:8000`)
 ```powershell
 cd backend
 uv venv --python 3.12
 uv pip install -e ".[dev]"
+.\.venv\Scripts\alembic.exe upgrade head
 cd ..
 ```
 
@@ -69,31 +70,30 @@ cd frontend
 pnpm.cmd install
 pnpm.cmd dev
 ```
-Open http://localhost:3000.
+Open http://localhost:3000 (public landing page first; `/dashboard` requires auth).
 
 ### 4. Run Automated Checks
-Backend tests (runs on in-memory SQLite + `mock` AI provider, zero API keys needed):
 ```powershell
-backend\.venv\Scripts\pytest.exe backend
-```
-Frontend typecheck & production build:
-```powershell
-cd frontend
-pnpm.cmd run typecheck
-pnpm.cmd run build
+backend\.venv\Scripts\ruff.exe check --config backend\pyproject.toml ai_engine backend scripts
+backend\.venv\Scripts\pytest.exe backend -v
+pnpm.cmd --dir frontend run typecheck
+pnpm.cmd --dir frontend run build
 ```
 
 ## Documentation Index
 
 - [`PROJECT_CONTEXT.md`](./PROJECT_CONTEXT.md) — Canonical source of truth
-- [`GEMINI.md`](./GEMINI.md) — Google Antigravity instructions
-- [`AGENTS.md`](./AGENTS.md) — Universal coding-agent instructions
+- [`GEMINI.md`](./GEMINI.md) / [`AGENTS.md`](./AGENTS.md) — Coding-agent instructions
 - [`docs/PRD.md`](./docs/PRD.md) — Product requirements & 12 modules
 - [`docs/SYSTEM_ARCHITECTURE.md`](./docs/SYSTEM_ARCHITECTURE.md) — Modular monolith architecture
 - [`docs/DATABASE_SCHEMA.md`](./docs/DATABASE_SCHEMA.md) — Normalized schema & Mermaid ER diagram
 - [`docs/API_DOCUMENTATION.md`](./docs/API_DOCUMENTATION.md) — `/api/v1` REST contracts
-- [`docs/AI_AGENT_DESIGN.md`](./docs/AI_AGENT_DESIGN.md) — Provider abstraction & 8 AI workflows
+- [`docs/AI_AGENT_DESIGN.md`](./docs/AI_AGENT_DESIGN.md) — Provider abstraction & workflows
 - [`docs/SECURITY_PRIVACY.md`](./docs/SECURITY_PRIVACY.md) — Security, privacy & responsible AI
-- [`docs/DEVELOPMENT_ROADMAP.md`](./docs/DEVELOPMENT_ROADMAP.md) — Phased execution roadmap
-- [`docs/PROJECT_PROGRESS.md`](./docs/PROJECT_PROGRESS.md) — Current implementation status
-- [`docs/DECISIONS.md`](./docs/DECISIONS.md) — Architectural decision log (ADRs)
+- [`docs/DESIGN_SYSTEM.md`](./docs/DESIGN_SYSTEM.md) — Official SmartHire design system
+- [`docs/GOOGLE_OAUTH_SETUP.md`](./docs/GOOGLE_OAUTH_SETUP.md) — Google Cloud Console OAuth guide
+- [`docs/SMTP_SETUP_GUIDE.md`](./docs/SMTP_SETUP_GUIDE.md) — Free SMTP / Gmail App Password setup guide
+- [`docs/DEPLOYMENT_GUIDE.md`](./docs/DEPLOYMENT_GUIDE.md) — Docker & ₹0 free-tier hosting evaluation
+- [`docs/DEVELOPMENT_ROADMAP.md`](./docs/DEVELOPMENT_ROADMAP.md) — Phased execution roadmap (Phases 0–6 complete)
+- [`docs/PROJECT_PROGRESS.md`](./docs/PROJECT_PROGRESS.md) — Verified status & test results
+- [`docs/DECISIONS.md`](./docs/DECISIONS.md) — Architectural decision log (`ADR-001`–`ADR-017`)

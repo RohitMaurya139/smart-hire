@@ -232,7 +232,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
       {/* Main Warm Ivory workspace */}
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-[#E1E6DF] bg-[#FFFFFF]/95 px-4 backdrop-blur lg:px-8">
+        <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-[#E1E6DF] bg-white px-4 shadow-sm lg:px-8">
           <div className="flex items-center gap-3">
             <button
               aria-label="Open navigation"
@@ -406,6 +406,30 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         >
           {children}
         </main>
+
+        <footer className="border-t border-[#E1E6DF] bg-[#F5F1E8] px-4 py-3 text-xs text-[#63716A] lg:px-8">
+          <div className="mx-auto flex max-w-7xl flex-col items-start justify-between gap-1 sm:flex-row sm:items-center">
+            <p>
+              SmartHire · Built by{" "}
+              <a
+                href="https://rm-portfolio-zeta.vercel.app/"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-medium text-[#173B32] underline decoration-[#B79A62] underline-offset-2 transition-colors hover:text-[#102B25]"
+              >
+                Rohit Maurya
+              </a>
+            </p>
+            <a
+              href="https://rm-portfolio-zeta.vercel.app/"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-[#63716A] transition-colors hover:text-[#173B32]"
+            >
+              rm-portfolio-zeta.vercel.app ↗
+            </a>
+          </div>
+        </footer>
       </div>
     </div>
   );

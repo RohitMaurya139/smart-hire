@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useState } from "react";
-import { Briefcase, Plus, Search, Trash2, X } from "lucide-react";
+import { Briefcase, Plus, Search, Sparkles, Trash2, UserPlus, X } from "lucide-react";
 
 import {
   Alert,
@@ -31,6 +31,27 @@ interface DraftReq {
   label: string;
   importance: "required" | "preferred";
   weight: number;
+}
+
+interface RediscoveredCandidate {
+  candidate_id: string;
+  full_name: string;
+  current_title: string | null;
+  location: string | null;
+  total_experience_years: number | null;
+  skills: string[];
+  similarity_score: number;
+  similarity_percent: number;
+  shared_skills: string[];
+}
+
+interface RediscoveryResult {
+  job_id: string;
+  job_title: string;
+  provider: string;
+  model: string;
+  candidates_evaluated: number;
+  results: RediscoveredCandidate[];
 }
 
 export default function JobsPage() {
@@ -64,6 +85,10 @@ export default function JobsPage() {
   const [reqInput, setReqInput] = useState("");
   const [reqs, setReqs] = useState<DraftReq[]>([]);
   const [saving, setSaving] = useState(false);
+
+  const [rediscoveryOpenId, setRediscoveryOpenId] = useState<string | null>(null);
+  const [rediscoveryBusy, setRediscoveryBusy] = useState(false);
+  const [rediscoveryData, setRediscoveryData] = useState<Record<string, RediscoveryResult>>({});
 
   const loadJobs = useCallback(async () => {
     setLoading(true);
@@ -171,6 +196,64 @@ export default function JobsPage() {
     } catch (err) {
       setError(
         err instanceof ApiError ? err.message : "Status update failed."
+      );
+    }
+  };
+
+  const handleRediscover = async (jobId: string) => {
+    if (rediscoveryOpenId === jobId) {
+      setRediscoveryOpenId(null);
+      return;
+    }
+    setRediscoveryOpenId(jobId);
+    setRediscoveryBusy(true);
+    setError(null);
+    try {
+      const res = await apiRequest<RediscoveryResult>(
+        `/jobs/${jobId}/rediscover-candidates?limit=8`
+      );
+      setRediscoveryData((prev) => ({ ...prev, [jobId]: res }));
+    } catch (err) {
+      setError(
+        err instanceof ApiError ? err.message : "Talent rediscovery failed."
+      );
+    } finally {
+      setRediscoveryBusy(false);
+    }
+  };
+
+  const handleInviteCandidate = async (jobId: string, cand: RediscoveredCandidate) => {
+    setError(null);
+    setFeedback(null);
+    try {
+      const app = await apiRequest<{ autopilot_actions?: string[] }>("/applications", {
+        method: "POST",
+        body: {
+          job_id: jobId,
+          candidate_id: cand.candidate_id,
+          source: "talent_rediscovery",
+        },
+      });
+      const auto =
+        app.autopilot_actions && app.autopilot_actions.length > 0
+          ? ` Autopilot: ${app.autopilot_actions.join(" · ")}.`
+          : "";
+      setFeedback(`Added ${cand.full_name} to this job pipeline.${auto}`);
+      setRediscoveryData((prev) => {
+        const cur = prev[jobId];
+        if (!cur) return prev;
+        return {
+          ...prev,
+          [jobId]: {
+            ...cur,
+            results: cur.results.filter((r) => r.candidate_id !== cand.candidate_id),
+          },
+        };
+      });
+      await loadJobs();
+    } catch (err) {
+      setError(
+        err instanceof ApiError ? err.message : "Unable to invite candidate."
       );
     }
   };
@@ -500,7 +583,15 @@ export default function JobsPage() {
                 </div>
 
                 {canEdit && (
-                  <div className="flex shrink-0 items-center gap-2">
+                  <div className="flex shrink-0 flex-wrap items-center gap-2">
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      onClick={() => void handleRediscover(job.id)}
+                    >
+                      <Sparkles className="h-3.5 w-3.5 text-[#B79A62]" />
+                      {rediscoveryOpenId === job.id ? "Hide Matches" : "Rediscover Talent"}
+                    </Button>
                     <Select
                       aria-label={`Change status for ${job.title}`}
                       className="w-36"
@@ -531,6 +622,78 @@ export default function JobsPage() {
                   </div>
                 )}
               </div>
+
+              {rediscoveryOpenId === job.id && (
+                <div className="mt-4 rounded-xl border border-[#E1E6DF] bg-[#EAF0E9]/45 p-4">
+                  <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <p className="text-xs font-semibold text-[#172923]">
+                        Rediscovered Past Candidates (Semantic Embeddings)
+                      </p>
+                      <p className="text-[11px] text-[#63716A]">
+                        Bias-free similarity over role title, skills &amp; summary — never
+                        auto-adds without your click.
+                      </p>
+                    </div>
+                    {rediscoveryData[job.id] && (
+                      <Badge tone="neutral">
+                        {rediscoveryData[job.id].provider} · {rediscoveryData[job.id].model}
+                      </Badge>
+                    )}
+                  </div>
+
+                  {rediscoveryBusy && !rediscoveryData[job.id] ? (
+                    <p className="py-4 text-center text-xs text-[#63716A]">
+                      Computing semantic similarity...
+                    </p>
+                  ) : !rediscoveryData[job.id] ||
+                    rediscoveryData[job.id].results.length === 0 ? (
+                    <p className="py-4 text-center text-xs text-[#63716A]">
+                      No additional unlinked candidates in your workspace yet.
+                    </p>
+                  ) : (
+                    <div className="divide-y divide-[#E1E6DF] rounded-lg border border-[#E1E6DF] bg-white">
+                      {rediscoveryData[job.id].results.map((cand) => (
+                        <div
+                          key={cand.candidate_id}
+                          className="flex flex-col gap-2 px-3.5 py-2.5 sm:flex-row sm:items-center sm:justify-between"
+                        >
+                          <div className="min-w-0">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <span className="text-xs font-semibold text-[#172923]">
+                                {cand.full_name}
+                              </span>
+                              <Badge tone="green">
+                                {cand.similarity_percent}% similarity
+                              </Badge>
+                            </div>
+                            <p className="mt-0.5 text-[11px] text-[#63716A]">
+                              {cand.current_title ?? "Role unlisted"} ·{" "}
+                              {cand.location ?? "Location unlisted"}
+                            </p>
+                            {cand.shared_skills.length > 0 && (
+                              <div className="mt-1 flex flex-wrap gap-1">
+                                {cand.shared_skills.map((sk) => (
+                                  <Badge key={sk} tone="purple">
+                                    {sk}
+                                  </Badge>
+                                ))}
+                              </div>
+                            )}
+                          </div>
+                          <Button
+                            size="sm"
+                            variant="secondary"
+                            onClick={() => void handleInviteCandidate(job.id, cand)}
+                          >
+                            <UserPlus className="h-3.5 w-3.5" /> Invite to Job
+                          </Button>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
             </Card>
           ))}
         </div>

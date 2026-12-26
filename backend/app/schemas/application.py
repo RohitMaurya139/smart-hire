@@ -40,3 +40,4 @@ class ApplicationResponse(BaseModel):
     stage_updated_at: datetime
     created_at: datetime
     updated_at: datetime
+    autopilot_actions: list[str] = Field(default_factory=list)

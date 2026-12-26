@@ -44,7 +44,7 @@ async def apply_to_public_job(
     db: Session = Depends(get_db),
 ) -> PublicApplyResponse:
     content = await resume.read()
-    app_id, cand_id, stored = ResumeService(db).public_apply_to_job(
+    app_id, cand_id, stored, autopilot_actions = ResumeService(db).public_apply_to_job(
         job_id=job_id,
         full_name=full_name,
         email=email,
@@ -62,4 +62,6 @@ async def apply_to_public_job(
         resume_id=stored.id,
         processing_status=stored.processing_status,
         message="Application received successfully. Thank you for applying!",
+        # Keep internal match coverage private from public applicants
+        autopilot_actions=[a for a in autopilot_actions if "coverage" not in a.lower()],
     )

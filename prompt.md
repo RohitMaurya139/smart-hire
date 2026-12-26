@@ -248,3 +248,8 @@ IMPORTANT RULES:
 After initialization, report which files were created or updated and how the project will resume development in future conversations.
 
 Do not start implementing application features until this memory setup is complete.
+
+
+pnpm.cmd --dir frontend dev
+
+backend\.venv\Scripts\uvicorn.exe app.main:app --app-dir backend --reload --port 8000

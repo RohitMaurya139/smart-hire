@@ -2,7 +2,8 @@ from __future__ import annotations
 
 from app.api.deps import CurrentContext, get_current_context
 from app.db.session import get_db
-from app.schemas.resume import ParsedProfileResponse, ResumeFileResponse
+from app.schemas.resume import BulkUploadResponse, ParsedProfileResponse, ResumeFileResponse
+from app.services.bulk_triage_service import BulkTriageService
 from app.services.resume_service import ResumeService
 from fastapi import APIRouter, Depends, File, Form, Response, UploadFile, status
 from sqlalchemy.orm import Session
@@ -41,6 +42,28 @@ async def upload_resume(
         content_type=file.content_type,
         content=content,
         auto_parse=auto_parse,
+    )
+
+
+@router.post("/bulk-upload", response_model=BulkUploadResponse, status_code=status.HTTP_201_CREATED)
+async def bulk_upload_resumes(
+    job_id: str = Form(...),
+    files: list[UploadFile] = File(...),
+    ctx: CurrentContext = Depends(get_current_context),
+    db: Session = Depends(get_db),
+) -> BulkUploadResponse:
+    """Batch upload PDF/DOCX resumes, auto-parse, match, and return evidence-sorted triage."""
+    payload: list[tuple[str, str | None, bytes]] = []
+    for upload in files:
+        payload.append(
+            (upload.filename or "resume.pdf", upload.content_type, await upload.read())
+        )
+    return BulkTriageService(db).process_bulk_upload(
+        org_id=ctx.organization.id,
+        actor_user_id=ctx.user.id,
+        actor_role=ctx.role,
+        job_id=job_id,
+        files=payload,
     )
 
 

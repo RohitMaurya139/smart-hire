@@ -33,6 +33,7 @@ import type {
   CommunicationItem,
   CommunicationStatus,
   CommunicationType,
+  EmailConfigStatus,
   PaginatedResponse,
 } from "@/types/api";
 
@@ -68,6 +69,7 @@ function CommunicationsWorkspace() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<string | null>(null);
+  const [emailConfig, setEmailConfig] = useState<EmailConfigStatus | null>(null);
 
   const isAdmin = context?.role === "owner" || context?.role === "admin";
 
@@ -81,12 +83,14 @@ function CommunicationsWorkspace() {
     setLoading(true);
     try {
       const q = statusFilter ? `?comm_status=${statusFilter}` : "";
-      const [commList, appRes] = await Promise.all([
+      const [commList, appRes, mailCfg] = await Promise.all([
         apiRequest<CommunicationItem[]>(`/communications${q}`),
         apiRequest<PaginatedResponse<ApplicationItem>>("/applications?page_size=100"),
+        apiRequest<EmailConfigStatus>("/communications/email-config").catch(() => null),
       ]);
       setComms(commList);
       setApplications(appRes.items);
+      if (mailCfg) setEmailConfig(mailCfg);
       if (selected) {
         const refreshed = commList.find((c) => c.id === selected.id) ?? null;
         selectComm(refreshed);
@@ -185,6 +189,36 @@ function CommunicationsWorkspace() {
     }
   };
 
+  const handleSendApproved = async () => {
+    if (!selected) return;
+    setBusy(true);
+    setError(null);
+    setFeedback(null);
+    try {
+      const updated = await apiRequest<CommunicationItem>(
+        `/communications/${selected.id}/send`,
+        { method: "POST" }
+      );
+      setComms((prev) => prev.map((c) => (c.id === updated.id ? updated : c)));
+      selectComm(updated);
+      if (updated.status === "sent") {
+        setFeedback(`Email dispatched via SMTP to ${updated.recipient_email}.`);
+      } else if (updated.status === "sent_sandbox") {
+        setFeedback(
+          "Logged as sent in local sandbox mode (set EMAIL_BACKEND=smtp in .env for real delivery)."
+        );
+      } else {
+        setError(updated.delivery_error ?? "SMTP delivery failed.");
+      }
+    } catch (err) {
+      setError(
+        err instanceof ApiError ? err.message : "Failed to send email."
+      );
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const handleMarkSent = async (deliveryMode: "sent_sandbox" | "copied") => {
     if (!selected) return;
     setBusy(true);
@@ -240,10 +274,13 @@ function CommunicationsWorkspace() {
     selected &&
     (selected.status === "approved" ||
       selected.status === "copied" ||
+      selected.status === "failed" ||
       selected.status === "sent_sandbox");
   const isLocked =
     selected &&
-    (selected.status === "sent_sandbox" || selected.status === "cancelled");
+    (selected.status === "sent_sandbox" ||
+      selected.status === "sent" ||
+      selected.status === "cancelled");
 
   return (
     <div className="space-y-6">
@@ -264,7 +301,9 @@ function CommunicationsWorkspace() {
           onChange={(e) => setStatusFilter(e.target.value)}
         >
           <option value="">All statuses</option>
-          {(["draft", "approved", "copied", "sent_sandbox"] as CommunicationStatus[]).map(
+          {(
+            ["draft", "approved", "copied", "sent_sandbox", "sent", "failed"] as CommunicationStatus[]
+          ).map(
             (s) => (
               <option key={s} value={s}>
                 {formatLabel(s)}
@@ -275,8 +314,16 @@ function CommunicationsWorkspace() {
       </div>
 
       <Alert
-        tone="info"
-        message="Local sandbox mode (₹0): SmartHire never auto-sends external emails. Approve a draft to copy it to your email client or log a sandbox send."
+        tone={
+          emailConfig?.email_backend === "smtp" && emailConfig.smtp_configured
+            ? "success"
+            : "info"
+        }
+        message={
+          emailConfig?.email_backend === "smtp" && emailConfig.smtp_configured
+            ? `Live SMTP enabled (${emailConfig.from_email}). Human approval is strictly required before every send.`
+            : "Local sandbox mode (₹0): SmartHire never auto-sends external emails. Configure EMAIL_BACKEND=smtp + Gmail App Password in backend .env to enable 1-click real delivery after approval."
+        }
       />
 
       {error && <Alert tone="error" message={error} />}
@@ -425,6 +472,10 @@ function CommunicationsWorkspace() {
                   )}
                 </div>
 
+                {selected.delivery_error && (
+                  <Alert tone="error" message={`Delivery error: ${selected.delivery_error}`} />
+                )}
+
                 {selected.placeholders_to_verify.length > 0 && (
                   <div className="rounded-lg border border-[#ECD9B4] bg-[#FBF4E7] p-3 text-xs text-[#9A6A22]">
                     <p className="flex items-center gap-1.5 font-semibold">
@@ -486,10 +537,14 @@ function CommunicationsWorkspace() {
                     </Button>
                     <Button
                       size="sm"
-                      disabled={!canDeliver || busy}
-                      onClick={() => void handleMarkSent("sent_sandbox")}
+                      loading={busy}
+                      disabled={!canDeliver || busy || selected.status === "sent"}
+                      onClick={() => void handleSendApproved()}
                     >
-                      <Send className="h-3.5 w-3.5" /> Log Sandbox Send
+                      <Send className="h-3.5 w-3.5" />
+                      {emailConfig?.email_backend === "smtp" && emailConfig.smtp_configured
+                        ? "Send Email (SMTP)"
+                        : "Send (Sandbox)"}
                     </Button>
                   </div>
                 </div>

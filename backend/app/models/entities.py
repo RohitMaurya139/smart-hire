@@ -65,6 +65,7 @@ class Organization(Base, UUIDPrimaryKeyMixin, TimestampMixin):
     )
     default_currency: Mapped[str] = mapped_column(String(8), default="INR", nullable=False)
     retention_days: Mapped[int] = mapped_column(Integer, default=365, nullable=False)
+    autopilot_enabled: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
     is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
 
     members: Mapped[list[OrganizationMember]] = relationship(
@@ -154,6 +155,8 @@ class Job(Base, UUIDPrimaryKeyMixin, TimestampMixin):
     published_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     closing_date: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     archived_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    embedding_vector: Mapped[list[float] | None] = mapped_column(JSON, nullable=True)
+    embedding_model: Mapped[str | None] = mapped_column(String(120), nullable=True)
 
     requirements: Mapped[list[JobRequirement]] = relationship(
         back_populates="job",
@@ -228,6 +231,8 @@ class Candidate(Base, UUIDPrimaryKeyMixin, TimestampMixin):
     consent_version: Mapped[str | None] = mapped_column(String(32), nullable=True)
     ai_extracted_snapshot: Mapped[dict[str, Any] | None] = mapped_column(JSON, nullable=True)
     manually_edited: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    embedding_vector: Mapped[list[float] | None] = mapped_column(JSON, nullable=True)
+    embedding_model: Mapped[str | None] = mapped_column(String(120), nullable=True)
 
     applications: Mapped[list[Application]] = relationship(
         back_populates="candidate",
@@ -592,6 +597,7 @@ class Communication(Base, UUIDPrimaryKeyMixin):
     )
     approved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     sent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    delivery_error: Mapped[str | None] = mapped_column(String(500), nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=utc_now, nullable=False
     )

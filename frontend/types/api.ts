@@ -38,6 +38,7 @@ export interface OrganizationSummary {
   default_timezone: string;
   default_currency: string;
   retention_days: number;
+  autopilot_enabled?: boolean;
 }
 
 export interface AuthContext {
@@ -142,6 +143,7 @@ export interface ApplicationItem {
   stage_updated_at: string;
   created_at: string;
   updated_at: string;
+  autopilot_actions?: string[];
 }
 
 export interface MemberItem {
@@ -204,6 +206,8 @@ export type CommunicationStatus =
   | "draft"
   | "approved"
   | "sent_sandbox"
+  | "sent"
+  | "failed"
   | "copied"
   | "cancelled";
 
@@ -223,7 +227,14 @@ export interface CommunicationItem {
   approved_by_id: string | null;
   approved_at: string | null;
   sent_at: string | null;
+  delivery_error?: string | null;
   created_at: string;
+}
+
+export interface EmailConfigStatus {
+  email_backend: string;
+  smtp_configured: boolean;
+  from_email: string | null;
 }
 
 export interface DetailedAnalytics {

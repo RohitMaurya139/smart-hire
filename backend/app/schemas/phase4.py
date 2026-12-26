@@ -40,4 +40,11 @@ class CommunicationResponse(BaseModel):
     approved_by_id: str | None = None
     approved_at: datetime | None = None
     sent_at: datetime | None = None
+    delivery_error: str | None = None
     created_at: datetime
+
+
+class EmailConfigStatusResponse(BaseModel):
+    email_backend: str
+    smtp_configured: bool
+    from_email: str | None = None

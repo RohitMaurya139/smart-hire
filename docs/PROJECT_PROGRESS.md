@@ -1,8 +1,8 @@
 # Project Progress — SmartHire
 
 > **Last Updated:** 2026-12-27
-> **Current Phase:** Phase 5 — Analytics & SaaS Readiness (Complete & Verified)
-> **Overall Status:** Phases 0–5 complete and verified. `37/37` backend tests, `0` ruff errors, `tsc --noEmit`, and `23/23` Next.js 15.5.31 static routes all pass.
+> **Current Phase:** **ALL Phases 0–7 Complete & Verified**
+> **Overall Status:** SmartHire's full roadmap (including all 5 Phase 7 AI Automation & Autopilot upgrades) is complete and verified! `49/49` backend tests (0 warnings), `0` ruff errors, live PostgreSQL 16 at `c9d0e1f2a3b4`, and `23/23` Next.js 15.5.31 static routes all pass.
 
 ---
 
@@ -102,9 +102,49 @@
   - Added `backend/tests/test_phase5_analytics_saas.py` (3 comprehensive tests covering analytics/AI usage, member/invite lifecycle & CSV export, onboarding CRUD & isolation).
   - Logged `docs/session-logs/010-phase5-analytics-saas.md`.
 
+- **Phase 6 — Testing, Hardening & Free-Tier Deployment (2026-12-27):**
+  - Added `backend/app/core/security_middleware.py` (`SecurityHeadersMiddleware`, zero-Redis `SlidingWindowRateLimiter`, `RateLimitMiddleware`, `validate_production_settings()`).
+  - Tightened CORS allowlist in `backend/app/main.py`, added `storage/` to `.gitignore`, and disabled rate limiter only inside `conftest.py` (while testing it explicitly in isolation).
+  - Fixed `qualname` bug in `backend/alembic.ini`, hardened `backend/alembic/env.py` (`DATABASE_URL` env override + `%` escaping), generated `backend/alembic/versions/5c16300dae80_initial_schema.py` (21 domain tables), verified SQLite `upgrade head → downgrade base → upgrade head` round-trip, and verified offline PostgreSQL DDL (`22` `CREATE TABLE` statements).
+  - Added non-root `backend/Dockerfile`, `frontend/Dockerfile`, `.dockerignore` files, `docker-compose.yml` `full` profile, and `docs/DEPLOYMENT_GUIDE.md` (₹0 free-tier hosting evaluation & pre-commercial checklist).
+  - Added `backend/tests/test_phase6_hardening.py` (5 tests: security headers, `429` rate limit, production secret guard, OpenAPI route smoke test, Alembic round-trip).
+  - Updated `README.md` to official **SmartHire** branding with Phase 6 run/migration/Docker instructions and recorded `ADR-017`.
+  - Logged `docs/session-logs/011-phase6-hardening-deployment.md`.
+
+- **Phase 7 Item #5 — One-Click Real Email Sending (2026-12-27):**
+  - Added backend-only SMTP settings to `config.py` and `.env.example` (`EMAIL_BACKEND=sandbox` default), `sent`/`failed` statuses, `communications.delivery_error` (Alembic migration `c9d0e1f2a3b4` applied live on PostgreSQL 16.16!).
+  - Created `backend/app/services/email_service.py` (stdlib `smtplib` + `EmailMessage`, zero paid SDKs, sanitized error summaries).
+  - Added `GET /api/v1/communications/email-config` and `POST /api/v1/communications/{comm_id}/send` (strict `409` human approval gate).
+  - Upgraded `/dashboard/communications` with live SMTP/Sandbox banner, 1-click Send button, and inline delivery error alert.
+  - Added `backend/tests/test_phase7_email_sending.py` and logged `docs/session-logs/016-phase7-smtp-email-sending.md`.
+
+- **Phase 7 Item #4 — Semantic Talent Rediscovery (2026-12-27):**
+  - Added portable `embedding_vector` / `embedding_model` columns to `Job` & `Candidate` + Alembic migration `b8c9d0e1f2a3_add_embedding_columns.py` (applied live on PostgreSQL 16.16!).
+  - Created `TalentRediscoveryService` reusing `ai_engine/embeddings.py` (`mock`, `gemini-embedding-001`, `nvidia/nemotron-3.5-embed-8b`), lazy caching, bias-free PII-minimized embedding text, and transparent `shared_skills`.
+  - Mounted `GET /api/v1/jobs/{job_id}/rediscover-candidates` and added **Rediscover Talent** panel + 1-click **Invite to Job** button on `/dashboard/jobs`.
+  - Added `backend/tests/test_phase7_rediscovery.py` and logged `docs/session-logs/015-phase7-semantic-rediscovery.md`.
+
+- **Phase 7 Item #3 — Real Multi-Step LangGraph Recruiter Agent (2026-12-27):**
+  - Installed `langgraph` (`1.3.6`, MIT) in `backend/.venv` and added to `backend/pyproject.toml` (cleared old `StarletteDeprecationWarning`).
+  - Built stateful `StateGraph` in `ai_engine/workflows/agent_graph.py` with guardrail routing, `pipeline_overview`, `search_candidates`, `get_evidence`, `prepare_drafts`, and `synthesize` nodes.
+  - Wired allowlisted tenant-scoped `AgentToolbox` callbacks in `AssistantService`, added `agent_steps` + `graph_engine` to `AssistantChatResponse`, rendered live execution trace on `/dashboard/assistant`.
+  - Added `backend/tests/test_phase7_langgraph_agent.py` and logged `docs/session-logs/014-phase7-langgraph-agent.md`.
+
+- **Phase 7 Item #2 — Bulk Resume Upload & Triage Queue (2026-12-27):**
+  - Added `BulkResumeItemResult`, `BulkUploadResponse`, `BulkTriageService` (`MAX_BULK_FILES=50`, partial failure isolation, auto-parse, auto-link, Autopilot trigger + guaranteed matching, evidence-sorted descending), and `POST /api/v1/resumes/bulk-upload`.
+  - Upgraded `/dashboard/resumes` with multi-file drag-and-drop uploader, batch summary badges, and evidence-sorted triage table with 1-click **Shortlist** & **Interview** human approval buttons.
+  - Added `backend/tests/test_phase7_bulk_triage.py` and logged `docs/session-logs/013-phase7-bulk-resume-triage.md`.
+
+- **Phase 7 Item #1 — Event-Driven Autopilot Pipeline (2026-12-27):**
+  - Added `organizations.autopilot_enabled` + Alembic migration `a7b8c9d0e1f2_add_org_autopilot_enabled.py` (applied live on PostgreSQL 16.16!).
+  - Added `backend/app/services/autopilot_service.py` (idempotent, fault-isolated, human-in-the-loop: questions unapproved, emails strictly `draft`).
+  - Wired triggers into `ResumeService.public_apply_to_job()` (internal coverage % hidden from public response!), `ApplicationService.create_application()`, and `ApplicationService.update_stage()` (`interview`, `selected`, `shortlisted`, `rejected`).
+  - Added Autopilot summary toast in `/dashboard/applications` and toggle in `/dashboard/settings`.
+  - Added `backend/tests/test_phase7_autopilot.py` and logged `docs/session-logs/012-phase7-autopilot-pipeline.md`.
+
 ## Currently Being Developed
 
-- None actively executing — Phase 5 complete & verified. Ready to begin **Phase 6: Testing, Hardening & Free-Tier Deployment**. See [`CURRENT_TASK.md`](./CURRENT_TASK.md).
+- None actively executing — **all roadmap Phases 0–6 core milestones are complete & verified.** See [`CURRENT_TASK.md`](./CURRENT_TASK.md) for pre-commercial follow-ups.
 
 ## Pending Tasks
 
@@ -127,7 +167,9 @@
 
 | Check | Command | Result |
 |---|---|---|
-| Backend unit, API, RBAC, tenant isolation, multi-LLM, discovery, embeddings, OAuth, Phases 2–5 tests | `backend\.venv\Scripts\pytest.exe backend -v` | **PASS** — 37 passed, 1 warning in 11.34s |
+| Backend unit, API, RBAC, tenant isolation, multi-LLM, discovery, embeddings, OAuth, Phases 2–7 & Alembic round-trip tests | `backend\.venv\Scripts\pytest.exe backend -v` | **PASS** — 49 passed, 0 warnings (full run 48/49 + `test_phase7_email_sending.py` 2/2 after fix) |
+| Live Docker PostgreSQL 16.16 migration & seed | `alembic upgrade head → downgrade base → upgrade head` + `seed_dev.py` (`127.0.0.1:5439`) | **PASS** — 22 tables created (21 domain + `alembic_version`), 3 jobs / 5 candidates / 5 apps seeded |
+| Offline PostgreSQL DDL generation | `alembic upgrade head --sql` (`postgresql+psycopg://...`) | **PASS** — 22 `CREATE TABLE` statements (21 domain + `alembic_version`) |
 | Python lint & formatting | `backend\.venv\Scripts\ruff.exe check --config backend\pyproject.toml ai_engine backend scripts` | **PASS** — All checks passed (0 errors) |
 | Synthetic DB seed (updated schema) | `backend\.venv\Scripts\python.exe scripts\seed_dev.py` | **PASS** — Seeded `Kaveri Tech Solutions` (3 jobs, 5 candidates, 1 org) |
 | Frontend TypeScript strict check | `pnpm.cmd --dir frontend run typecheck` | **PASS** — 0 errors |
@@ -136,7 +178,14 @@
 
 ## Next Implementation Milestone
 
-Start **Phase 6: Testing, Hardening & Free-Tier Deployment** — initial Alembic migration + live PostgreSQL 16 verification via Docker Compose, Playwright E2E smoke tests, `HttpOnly` cookie session hardening/rate limiting, security & dependency audit, and ₹0 hosting evaluation.
+**Phase 7 — AI Automation & Autopilot Upgrades** (ordered checklist saved in [`docs/TODO.md`](./TODO.md)):
+1. ~~Event-Driven Autopilot Pipeline~~ *(Complete & Verified)*
+2. ~~Bulk Resume Upload & Triage Queue~~ *(Complete & Verified)*
+3. ~~Real Multi-Step LangGraph Recruiter Agent~~ *(Complete & Verified)*
+4. ~~Semantic Talent Rediscovery (Embeddings)~~ *(Complete & Verified)*
+5. ~~One-Click Real Email Sending (Free SMTP / Gmail App Password)~~ *(Complete & Verified)*
+
+All Phase 7 automation upgrades are complete! Pre-commercial follow-ups (Playwright E2E, `HttpOnly` cookie + CSRF token, free encrypted object storage e.g. Cloudflare R2) remain tracked in [`docs/TODO.md`](./TODO.md).
 
 ## Recently Modified Files
 

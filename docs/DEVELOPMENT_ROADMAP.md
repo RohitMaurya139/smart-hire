@@ -66,10 +66,19 @@
 - [x] Usage metering (`ai_runs` breakdown by provider/task on `/dashboard/analytics`) without forced billing.
 - [x] Onboarding module (`onboarding_records`, `/api/v1/onboarding-records`, `/dashboard/onboarding`: joining date, checklist, internal offer draft).
 
-## Phase 6 — Testing, Hardening & Free-Tier Deployment
-*Dependencies: Phases 1–5 feature-complete; `next` CVE patch & PostgreSQL Alembic verification.*
-- [ ] Full Playwright E2E test suite for core MVP journeys.
-- [ ] PostgreSQL + Docker Compose full-stack verification and migration tests.
-- [ ] `HttpOnly` cookie session hardening + CSRF protection + rate limiting.
-- [ ] Security audit, dependency audit, performance tuning.
-- [ ] Evaluate currently available ₹0 hosting options (e.g. Vercel hobby + free backend/DB tiers) with limits clearly documented.
+## Phase 6 — Testing, Hardening & Free-Tier Deployment *(Core Complete & Verified)*
+*Dependencies: Phases 1–5 feature-complete; `next@15.5.31` CVE patch complete.*
+- [x] Security headers middleware, in-memory sliding-window rate limiter (`429` + `Retry-After`), explicit CORS allowlist, and `production` `JWT_SECRET_KEY` startup guard.
+- [x] Fixed `backend/alembic.ini` logger `qualname` bug, generated initial Alembic migration `5c16300dae80_initial_schema.py` (21 domain tables), verified **both** SQLite and **live Docker PostgreSQL 16.16** `upgrade`/`downgrade`/`upgrade` round-trips + `scripts/seed_dev.py` (22 tables, 3 jobs, 5 candidates, 5 applications).
+- [x] Non-root `backend/Dockerfile`, `frontend/Dockerfile`, `.dockerignore` files, `docker-compose.yml` `full` profile (with `${POSTGRES_PORT:-5432}` override), and `.gitignore` root `storage/` rule.
+- [x] Zero-budget free-tier hosting evaluation & production checklist in `docs/DEPLOYMENT_GUIDE.md`.
+- [x] Phase 6 hardening, rate-limit, OpenAPI & migration test suite (`42/42` backend tests passing).
+- [ ] Pre-commercial follow-ups (external network/browser required): Playwright E2E browser suite, `HttpOnly` cookie + CSRF migration, and encrypted object storage (`R2` free tier) for production uploads.
+
+## Phase 7 — AI Automation & Autopilot Upgrades *(Complete & Verified)*
+*Tracked in detail in [`docs/TODO.md`](./TODO.md). Implemented in exact requested order:*
+1. [x] **Event-Driven Autopilot Pipeline** *(Complete & Verified)* — `AutopilotService`, `organizations.autopilot_enabled` (`a7b8c9d0e1f2`), auto-match + confirmation on apply, draft round/questions/invite on `interview`, onboarding/offer draft on `selected`, status update draft on `shortlisted`/`rejected`, Kanban toast, Settings toggle.
+2. [x] **Bulk Resume Upload & Triage Queue** *(Complete & Verified)* — `POST /api/v1/resumes/bulk-upload` (up to 50 files, partial failure isolation), `BulkTriageService`, drag-and-drop multi-file uploader + evidence-sorted triage table with 1-click **Shortlist / Interview** buttons on `/dashboard/resumes`.
+3. [x] **Real Multi-Step LangGraph Recruiter Agent** *(Complete & Verified)* — `langgraph 1.3.6`, `ai_engine/workflows/agent_graph.py`, allowlisted tenant-scoped tools in `AssistantService`, human confirmation guardrail, and live execution trace UI on `/dashboard/assistant`.
+4. [x] **Semantic Talent Rediscovery (Embeddings)** *(Complete & Verified)* — cached bias-free JSON vectors (`b8c9d0e1f2a3`), `TalentRediscoveryService`, `GET /api/v1/jobs/{job_id}/rediscover-candidates`, and **Rediscover Talent** panel with 1-click **Invite to Job** on `/dashboard/jobs`.
+5. [x] **One-Click Real Email Sending (Free SMTP / Gmail App Password)** *(Complete & Verified)* — `EMAIL_BACKEND=sandbox|smtp`, stdlib `smtplib` (`email_service.py`), `POST /api/v1/communications/{id}/send`, `GET /api/v1/communications/email-config`, `delivery_error` (`c9d0e1f2a3b4`), strict human approval gate, zero paid email SaaS.

@@ -14,6 +14,7 @@ class OrganizationUpdateRequest(BaseModel):
     default_timezone: str | None = Field(default=None, max_length=64)
     default_currency: str | None = Field(default=None, max_length=8)
     retention_days: int | None = Field(default=None, ge=30, le=3650)
+    autopilot_enabled: bool | None = None
 
 
 class MemberResponse(BaseModel):

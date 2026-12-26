@@ -99,6 +99,8 @@ class AssistantChatRequest(BaseModel):
 class AssistantChatResponse(BaseModel):
     reply: str
     tools_used: list[str]
+    agent_steps: list[dict[str, Any]] = Field(default_factory=list)
+    graph_engine: str = "langgraph"
     provider: str
     model: str
     requires_confirmation: bool = False

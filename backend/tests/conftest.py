@@ -17,6 +17,7 @@ sys.path.insert(0, str(REPO_ROOT))
 sys.path.insert(0, str(BACKEND_DIR))
 
 os.environ["APP_ENV"] = "test"
+os.environ["RATE_LIMIT_ENABLED"] = "false"
 os.environ["AI_PROVIDER"] = "mock"
 os.environ["AI_FALLBACK_PROVIDERS"] = ""
 os.environ["GEMINI_API_KEY"] = ""
@@ -24,6 +25,8 @@ os.environ["GROQ_API_KEY"] = ""
 os.environ["NVIDIA_API_KEY"] = ""
 os.environ["GOOGLE_CLIENT_ID"] = ""
 os.environ["GOOGLE_CLIENT_SECRET"] = ""
+os.environ["EMAIL_BACKEND"] = "sandbox"
+os.environ["SMTP_PASSWORD"] = ""
 os.environ["JWT_SECRET_KEY"] = "test-secret-key-for-automated-pytest-runs-32chars"
 
 from app.db.base import Base  # noqa: E402

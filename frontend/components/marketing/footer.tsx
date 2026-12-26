@@ -72,7 +72,23 @@ export function MarketingFooter() {
         </div>
 
         <div className="mt-10 flex flex-col items-start justify-between gap-3 border-t border-white/10 pt-6 text-xs text-[#89948D] sm:flex-row sm:items-center">
-          <p>© {new Date().getFullYear()} SmartHire. All rights reserved.</p>
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <p>© {new Date().getFullYear()} SmartHire. All rights reserved.</p>
+            <span aria-hidden="true" className="text-white/20">
+              ·
+            </span>
+            <p>
+              Built by{" "}
+              <a
+                href="https://rm-portfolio-zeta.vercel.app/"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-medium text-[#F5F1E8] underline decoration-[#B79A62]/70 underline-offset-4 transition-colors hover:text-[#B79A62]"
+              >
+                Rohit Maurya
+              </a>
+            </p>
+          </div>
           <p>
             Previews use synthetic candidate data only. Decisions always remain
             under human control.

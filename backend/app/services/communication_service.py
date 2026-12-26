@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from app.core.config import get_settings
 from app.core.exceptions import ConflictError, NotFoundError
 from app.db.base import utc_now
 from app.models.entities import Application, Communication, Interview, Organization
@@ -13,8 +14,10 @@ from app.schemas.phase4 import (
     CommunicationMarkSentRequest,
     CommunicationResponse,
     CommunicationUpdateRequest,
+    EmailConfigStatusResponse,
 )
 from app.services.ai_service import create_ai_router
+from app.services.email_service import send_candidate_email
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -45,7 +48,18 @@ class CommunicationService:
             approved_by_id=comm.approved_by_id,
             approved_at=comm.approved_at,
             sent_at=comm.sent_at,
+            delivery_error=comm.delivery_error,
             created_at=comm.created_at,
+        )
+
+    def get_email_config_status(self, *, actor_role: str) -> EmailConfigStatusResponse:
+        require_role(actor_role, RECRUITING_ROLES)
+        cfg = get_settings()
+        from_addr = (cfg.smtp_from_email.strip() or cfg.smtp_username.strip()) or None
+        return EmailConfigStatusResponse(
+            email_backend=(cfg.email_backend or "sandbox").strip().lower(),
+            smtp_configured=cfg.smtp_configured,
+            from_email=from_addr if cfg.smtp_configured else None,
         )
 
     def list_communications(
@@ -173,6 +187,7 @@ class CommunicationService:
             raise NotFoundError("Communication draft not found.")
         if comm.status in (
             CommunicationStatus.SENT_SANDBOX.value,
+            CommunicationStatus.SENT.value,
             CommunicationStatus.CANCELLED.value,
         ):
             raise ConflictError(
@@ -268,6 +283,56 @@ class CommunicationService:
                 else "communication_sent_sandbox"
             ),
             metadata={"comm_type": comm.comm_type, "delivery_mode": payload.delivery_mode},
+        )
+        self.db.commit()
+        return self.get_communication(org_id=org_id, comm_id=comm.id)
+
+    def send_approved(
+        self,
+        *,
+        org_id: str,
+        actor_user_id: str,
+        actor_role: str,
+        comm_id: str,
+    ) -> CommunicationResponse:
+        require_role(actor_role, RECRUITING_ROLES)
+        comm = self.comm_repo.get_by_id(org_id, comm_id)
+        if not comm:
+            raise NotFoundError("Communication draft not found.")
+        if comm.status not in (
+            CommunicationStatus.APPROVED.value,
+            CommunicationStatus.COPIED.value,
+            CommunicationStatus.FAILED.value,
+        ):
+            raise ConflictError(
+                "Human approval is required before sending an email.",
+                code="COMM_APPROVAL_REQUIRED",
+            )
+        delivery = send_candidate_email(
+            to_email=comm.recipient_email,
+            subject=comm.subject,
+            body_text=comm.body_draft,
+        )
+        comm.status = delivery.status
+        comm.delivery_error = delivery.error_summary
+        if delivery.ok:
+            comm.sent_at = utc_now()
+        action_name = (
+            "communication_sent"
+            if delivery.status == "sent"
+            else (
+                "communication_sent_sandbox"
+                if delivery.status == "sent_sandbox"
+                else "communication_send_failed"
+            )
+        )
+        self.audit_repo.log(
+            organization_id=org_id,
+            actor_user_id=actor_user_id,
+            entity_type="communication",
+            entity_id=comm.id,
+            action=action_name,
+            metadata={"comm_type": comm.comm_type, "status": delivery.status},
         )
         self.db.commit()
         return self.get_communication(org_id=org_id, comm_id=comm.id)

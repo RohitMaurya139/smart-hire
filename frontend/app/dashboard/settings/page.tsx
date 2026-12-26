@@ -23,6 +23,7 @@ export default function SettingsPage() {
   const [timezone, setTimezone] = useState("Asia/Kolkata");
   const [currency, setCurrency] = useState("INR");
   const [retentionDays, setRetentionDays] = useState("365");
+  const [autopilotEnabled, setAutopilotEnabled] = useState(true);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -36,6 +37,7 @@ export default function SettingsPage() {
         setTimezone(org.default_timezone);
         setCurrency(org.default_currency);
         setRetentionDays(String(org.retention_days));
+        setAutopilotEnabled(org.autopilot_enabled ?? true);
       })
       .catch((err: unknown) =>
         setError(
@@ -59,6 +61,7 @@ export default function SettingsPage() {
           default_timezone: timezone,
           default_currency: currency.toUpperCase(),
           retention_days: Number(retentionDays),
+          autopilot_enabled: autopilotEnabled,
         },
       });
       await refresh();
@@ -135,6 +138,29 @@ export default function SettingsPage() {
                 onChange={(e) => setRetentionDays(e.target.value)}
               />
             </Field>
+          </div>
+          <div className="rounded-xl border border-[#E1E6DF] bg-[#EAF0E9]/45 p-4">
+            <label className="flex cursor-pointer items-start gap-3">
+              <input
+                type="checkbox"
+                disabled={!isAdmin}
+                checked={autopilotEnabled}
+                onChange={(e) => setAutopilotEnabled(e.target.checked)}
+                className="mt-0.5 h-4 w-4 rounded border-[#CED5CC] accent-[#173B32]"
+              />
+              <span className="space-y-0.5 text-sm">
+                <span className="block font-semibold text-[#172923]">
+                  Event-Driven Autopilot Pipeline
+                </span>
+                <span className="block text-xs text-[#63716A]">
+                  Automatically prepare matching evidence, draft interview rounds
+                  &amp; gap-based questions, onboarding checklists, and editable
+                  email drafts on every application and stage change. Human
+                  approval is always required before sending emails or making
+                  hiring decisions.
+                </span>
+              </span>
+            </label>
           </div>
           {isAdmin ? (
             <div className="flex justify-end pt-2">

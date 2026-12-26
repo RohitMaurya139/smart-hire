@@ -18,7 +18,7 @@ export function MarketingNavbar() {
   const [open, setOpen] = useState(false);
 
   return (
-    <header className="sticky top-0 z-40 border-b border-[#E1E6DF]/90 bg-[#F5F1E8]/92 backdrop-blur-md">
+    <header className="sticky top-0 z-40 border-b border-[#E1E6DF] bg-white shadow-sm">
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6">
         <Link href="/" className="shrink-0 focus:outline-none">
           <BrandLogo variant="lockup" size="sm" />
@@ -26,7 +26,7 @@ export function MarketingNavbar() {
 
         <nav
           aria-label="Primary navigation"
-          className="hidden items-center gap-7 text-sm font-medium text-[#63716A] md:flex"
+          className="hidden items-center gap-7 text-sm font-medium text-[#172923]/80 md:flex"
         >
           {LINKS.map((link) => (
             <Link
@@ -66,7 +66,7 @@ export function MarketingNavbar() {
       </div>
 
       {open && (
-        <div className="border-t border-[#E1E6DF] bg-[#F5F1E8] px-4 pb-5 pt-3 md:hidden">
+        <div className="border-t border-[#E1E6DF] bg-white px-4 pb-5 pt-3 md:hidden">
           <nav className="flex flex-col space-y-1 text-sm font-medium text-[#172923]">
             {LINKS.map((link) => (
               <Link

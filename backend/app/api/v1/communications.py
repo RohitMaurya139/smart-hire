@@ -7,12 +7,22 @@ from app.schemas.phase4 import (
     CommunicationMarkSentRequest,
     CommunicationResponse,
     CommunicationUpdateRequest,
+    EmailConfigStatusResponse,
 )
 from app.services.communication_service import CommunicationService
 from fastapi import APIRouter, Depends, Response, status
 from sqlalchemy.orm import Session
 
 router = APIRouter(prefix="/communications", tags=["Candidate Communications"])
+
+
+@router.get("/email-config", response_model=EmailConfigStatusResponse)
+def get_email_config(
+    ctx: CurrentContext = Depends(get_current_context),
+    db: Session = Depends(get_db),
+) -> EmailConfigStatusResponse:
+    """Return active email backend status (sandbox vs smtp) without exposing credentials."""
+    return CommunicationService(db).get_email_config_status(actor_role=ctx.role)
 
 
 @router.get("", response_model=list[CommunicationResponse])
@@ -67,6 +77,21 @@ def approve_communication(
     db: Session = Depends(get_db),
 ) -> CommunicationResponse:
     return CommunicationService(db).approve(
+        org_id=ctx.organization.id,
+        actor_user_id=ctx.user.id,
+        actor_role=ctx.role,
+        comm_id=comm_id,
+    )
+
+
+@router.post("/{comm_id}/send", response_model=CommunicationResponse)
+def send_communication(
+    comm_id: str,
+    ctx: CurrentContext = Depends(get_current_context),
+    db: Session = Depends(get_db),
+) -> CommunicationResponse:
+    """One-click send for human-approved communications via configured SMTP or sandbox."""
+    return CommunicationService(db).send_approved(
         org_id=ctx.organization.id,
         actor_user_id=ctx.user.id,
         actor_role=ctx.role,

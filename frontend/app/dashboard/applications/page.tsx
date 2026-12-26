@@ -93,19 +93,26 @@ export default function ApplicationsPipelinePage() {
     setError(null);
     setFeedback(null);
     try {
-      await apiRequest(`/applications/${pendingMove.app.id}/stage`, {
-        method: "PATCH",
-        body: {
-          stage: pendingMove.targetStage,
-          decision_reason:
-            decisionReason.trim() ||
-            `Manually moved to ${formatLabel(pendingMove.targetStage)} by recruiter.`,
-        },
-      });
+      const updated = await apiRequest<ApplicationItem>(
+        `/applications/${pendingMove.app.id}/stage`,
+        {
+          method: "PATCH",
+          body: {
+            stage: pendingMove.targetStage,
+            decision_reason:
+              decisionReason.trim() ||
+              `Manually moved to ${formatLabel(pendingMove.targetStage)} by recruiter.`,
+          },
+        }
+      );
+      const autoSummary =
+        updated.autopilot_actions && updated.autopilot_actions.length > 0
+          ? ` Autopilot: ${updated.autopilot_actions.join(" · ")}.`
+          : "";
       setFeedback(
         `${pendingMove.app.candidate_name} moved to ${formatLabel(
           pendingMove.targetStage
-        )} (audit logged).`
+        )} (audit logged).${autoSummary}`
       );
       setPendingMove(null);
       await loadPipeline();

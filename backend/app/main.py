@@ -17,6 +17,11 @@ from app.api.v1.router import api_v1_router  # noqa: E402
 from app.core.config import get_settings  # noqa: E402
 from app.core.exceptions import AppError  # noqa: E402
 from app.core.logging import configure_logging  # noqa: E402
+from app.core.security_middleware import (  # noqa: E402
+    RateLimitMiddleware,
+    SecurityHeadersMiddleware,
+    validate_production_settings,
+)
 from app.db.base import Base  # noqa: E402
 from app.db.session import engine  # noqa: E402
 from app.models import entities as _entities  # noqa: E402, F401
@@ -27,6 +32,10 @@ from app.services.ai_service import create_ai_router  # noqa: E402
 async def lifespan(_app: FastAPI):
     settings = get_settings()
     configure_logging(settings.log_level)
+    validate_production_settings(
+        app_env=settings.app_env,
+        jwt_secret_key=settings.jwt_secret_key,
+    )
     # In local development only, auto-create missing tables for zero-friction boot.
     # For PostgreSQL production/staging environments, run `alembic upgrade head`.
     if settings.app_env == "development":
@@ -47,8 +56,18 @@ def create_app() -> FastAPI:
         CORSMiddleware,
         allow_origins=settings.cors_origin_list,
         allow_credentials=True,
-        allow_methods=["*"],
-        allow_headers=["*"],
+        allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+        allow_headers=["Authorization", "Content-Type", "Accept"],
+    )
+    app.add_middleware(
+        SecurityHeadersMiddleware,
+        is_production=settings.app_env.strip().lower() == "production",
+    )
+    app.add_middleware(
+        RateLimitMiddleware,
+        enabled=settings.rate_limit_enabled,
+        auth_limit_per_minute=settings.rate_limit_auth_per_minute,
+        public_apply_limit_per_minute=settings.rate_limit_public_apply_per_minute,
     )
 
     @app.exception_handler(AppError)

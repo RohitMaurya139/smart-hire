@@ -10,6 +10,10 @@ from app.schemas.job import (
     JobUpdateRequest,
 )
 from app.services.job_service import JobService
+from app.services.talent_rediscovery_service import (
+    TalentRediscoveryResponse,
+    TalentRediscoveryService,
+)
 from fastapi import APIRouter, Depends, Query, Response, status
 from sqlalchemy.orm import Session
 
@@ -90,6 +94,23 @@ def update_job_status(
         actor_role=ctx.role,
         job_id=job_id,
         payload=payload,
+    )
+
+
+@router.get("/{job_id}/rediscover-candidates", response_model=TalentRediscoveryResponse)
+def rediscover_candidates_for_job(
+    job_id: str,
+    limit: int = Query(default=10, ge=1, le=50),
+    ctx: CurrentContext = Depends(get_current_context),
+    db: Session = Depends(get_db),
+) -> TalentRediscoveryResponse:
+    """Surface relevant past candidates already in the org using semantic embeddings."""
+    return TalentRediscoveryService(db).rediscover_for_job(
+        org_id=ctx.organization.id,
+        actor_user_id=ctx.user.id,
+        actor_role=ctx.role,
+        job_id=job_id,
+        limit=limit,
     )
 
 

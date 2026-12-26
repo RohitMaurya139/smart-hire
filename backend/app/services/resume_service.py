@@ -398,7 +398,7 @@ class ResumeService:
         filename: str,
         content_type: str | None,
         content: bytes,
-    ) -> tuple[str, str, ResumeFileResponse]:
+    ) -> tuple[str, str, ResumeFileResponse, list[str]]:
         if not consent_given:
             raise BadRequestError(
                 "You must provide consent before submitting your application and resume.",
@@ -448,4 +448,11 @@ class ResumeService:
             auto_parse=True,
             consent_given=True,
         )
-        return app.id, candidate.id, resume
+        from app.services.autopilot_service import AutopilotService
+
+        autopilot_actions = AutopilotService(self.db).on_application_received(
+            org_id=job.organization_id,
+            application_id=app.id,
+            actor_user_id=None,
+        )
+        return app.id, candidate.id, resume, autopilot_actions

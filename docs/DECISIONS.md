@@ -128,3 +128,11 @@
 - **Rationale:** Recharts is React 19 compatible, lightweight when route-split to `/dashboard/analytics` (all other routes stay ~114–120 kB First Load JS), and zero-cost. Privacy-safe CSV export avoids accidental PII exfiltration and Excel formula execution attacks.
 - **Alternatives Considered:** Chart.js (imperative canvas wrappers less ergonomic in React), raw SVG bars (harder to make interactive with tooltips/resizing).
 - **Consequences:** Analytics dashboard gains genuine interactive charts and real-time `ai_runs` usage metering without forced billing.
+
+## ADR-017 — Baseline Security Hardening, Zero-Redis Rate Limiting & Initial Alembic Schema
+- **Date:** 2026-12-27
+- **Status:** Accepted
+- **Decision:** Add `SecurityHeadersMiddleware`, an in-memory `SlidingWindowRateLimiter` on public auth/apply routes (zero Redis dependency, ₹0), explicit CORS method/header allowlists, and a `validate_production_settings()` startup guard rejecting weak/default `JWT_SECRET_KEY` values when `APP_ENV=production`. Fix `backend/alembic.ini` logger `qualname` entries, autogenerate initial migration `5c16300dae80_initial_schema.py` covering all 21 domain tables, and ship non-root Dockerfiles with an optional `full` Compose profile.
+- **Rationale:** Hardens the API for staging/free-tier deployment without introducing paid Redis or breaking local SQLite workflows.
+- **Alternatives Considered:** Redis-backed `slowapi` (deferred until horizontal multi-replica scaling is needed). Migrating browser auth from `localStorage` to `HttpOnly` cookies + CSRF token (documented as a pre-commercial follow-up in `docs/DEPLOYMENT_GUIDE.md` so cross-origin local dev stays simple).
+- **Consequences:** Security headers, rate limiting (`429` + `Retry-After`), production secret safety, and full Alembic `upgrade`/`downgrade`/`upgrade` round-trips are all verified automatically in `pytest`.

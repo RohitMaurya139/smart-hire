@@ -155,6 +155,7 @@ export function statusBadgeTone(status: string): BadgeTone {
     case "completed":
     case "approved":
     case "sent_sandbox":
+    case "sent":
       return "green";
     case "shortlisted":
     case "interview":
@@ -172,6 +173,7 @@ export function statusBadgeTone(status: string): BadgeTone {
     case "closed":
     case "cancelled":
     case "revoked":
+    case "failed":
       return "red";
     case "withdrawn":
     case "archived":
