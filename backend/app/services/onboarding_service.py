@@ -15,7 +15,11 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 DEFAULT_CHECKLIST: list[dict[str, object]] = [
-    {"id": "offer_review", "label": "Human review & finalize offer letter draft", "completed": False},
+    {
+        "id": "offer_review",
+        "label": "Human review & finalize offer letter draft",
+        "completed": False,
+    },
     {"id": "documents", "label": "Collect joining documents & ID verification", "completed": False},
     {"id": "accounts", "label": "Provision email & workspace access", "completed": False},
     {"id": "welcome", "label": "Send welcome note & Day-1 schedule", "completed": False},

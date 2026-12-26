@@ -1,5 +1,8 @@
 from __future__ import annotations
 
+import csv
+import io
+
 from app.core.exceptions import NotFoundError
 from app.db.base import utc_now
 from app.models.entities import Application, Candidate
@@ -63,12 +66,25 @@ class CandidateService:
         org_id: str,
         actor_role: str,
         search: str | None = None,
+        location: str | None = None,
+        min_experience: float | None = None,
+        max_experience: float | None = None,
+        skill: str | None = None,
+        consent_only: bool = False,
         page: int = 1,
         page_size: int = 20,
     ) -> PaginatedResponse[CandidateResponse]:
         require_role(actor_role, RECRUITING_ROLES)
         items, total = self.candidate_repo.list_for_org(
-            org_id, search=search, page=page, page_size=page_size
+            org_id,
+            search=search,
+            location=location,
+            min_experience=min_experience,
+            max_experience=max_experience,
+            skill=skill,
+            consent_only=consent_only,
+            page=page,
+            page_size=page_size,
         )
         return PaginatedResponse.build(
             items=[self._to_response(c) for c in items],
@@ -76,6 +92,77 @@ class CandidateService:
             page=page,
             page_size=page_size,
         )
+
+    def export_candidates_csv(
+        self,
+        *,
+        org_id: str,
+        actor_user_id: str,
+        actor_role: str,
+        search: str | None = None,
+        location: str | None = None,
+        skill: str | None = None,
+        consent_only: bool = False,
+    ) -> str:
+        """Export privacy-safe CSV (omits email/phone/resume; neutralizes formulas)."""
+        require_role(actor_role, ADMIN_ROLES)
+        items, _ = self.candidate_repo.list_for_org(
+            org_id,
+            search=search,
+            location=location,
+            skill=skill,
+            consent_only=consent_only,
+            page=1,
+            page_size=5000,
+        )
+
+        def safe_cell(val: object) -> str:
+            text = "" if val is None else str(val)
+            if text and text[0] in ("=", "+", "-", "@", "\t", "\r"):
+                return f"'{text}"
+            return text
+
+        buf = io.StringIO()
+        writer = csv.writer(buf)
+        writer.writerow(
+            [
+                "id",
+                "full_name",
+                "current_title",
+                "location",
+                "total_experience_years",
+                "skills",
+                "source",
+                "consent_given",
+                "application_count",
+                "created_at",
+            ]
+        )
+        for c in items:
+            writer.writerow(
+                [
+                    safe_cell(c.id),
+                    safe_cell(c.full_name),
+                    safe_cell(c.current_title),
+                    safe_cell(c.location),
+                    safe_cell(c.total_experience_years),
+                    safe_cell("; ".join(c.skills or [])),
+                    safe_cell(c.source),
+                    safe_cell(c.consent_given),
+                    len(c.applications),
+                    safe_cell(c.created_at.isoformat() if c.created_at else ""),
+                ]
+            )
+        self.audit_repo.log(
+            organization_id=org_id,
+            actor_user_id=actor_user_id,
+            entity_type="candidate",
+            entity_id=org_id,
+            action="candidates_exported",
+            metadata={"row_count": len(items), "privacy_safe": True},
+        )
+        self.db.commit()
+        return buf.getvalue()
 
     def get_candidate(
         self,

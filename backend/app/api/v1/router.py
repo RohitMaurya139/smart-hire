@@ -13,6 +13,7 @@ from app.api.v1 import (
     jobs,
     matching,
     members,
+    onboarding_records,
     organizations,
     public_jobs,
     resumes,
@@ -31,6 +32,7 @@ api_v1_router.include_router(matching.router)
 api_v1_router.include_router(applications.router)
 api_v1_router.include_router(interviews.router)
 api_v1_router.include_router(communications.router)
+api_v1_router.include_router(onboarding_records.router)
 api_v1_router.include_router(assistant.router)
 api_v1_router.include_router(ai.router)
 api_v1_router.include_router(analytics.router)

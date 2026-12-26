@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useState } from "react";
-import { Plus, Search, Trash2, Users, X } from "lucide-react";
+import { Download, Plus, Search, Trash2, Users, X } from "lucide-react";
 
 import {
   Alert,
@@ -16,21 +16,27 @@ import {
   statusBadgeTone,
 } from "@/components/ui/primitives";
 import { useAuth } from "@/features/auth/auth-context";
-import { ApiError, apiRequest } from "@/lib/api";
+import { API_BASE_URL, ApiError, apiRequest, getStoredToken } from "@/lib/api";
 import { formatDate, formatLabel } from "@/lib/utils";
 import type { CandidateItem, JobItem, PaginatedResponse } from "@/types/api";
 
 export default function CandidatesPage() {
   const { context } = useAuth();
-  const canDelete = context?.role === "owner" || context?.role === "admin";
+  const isAdmin = context?.role === "owner" || context?.role === "admin";
 
   const [candidates, setCandidates] = useState<CandidateItem[]>([]);
   const [jobs, setJobs] = useState<JobItem[]>([]);
   const [search, setSearch] = useState("");
+  const [locationFilter, setLocationFilter] = useState("");
+  const [skillFilter, setSkillFilter] = useState("");
+  const [minExpFilter, setMinExpFilter] = useState("");
+  const [consentOnly, setConsentOnly] = useState(false);
+
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<string | null>(null);
   const [showAdd, setShowAdd] = useState(false);
+  const [exporting, setExporting] = useState(false);
 
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
@@ -42,14 +48,25 @@ export default function CandidatesPage() {
   const [consentGiven, setConsentGiven] = useState(true);
   const [saving, setSaving] = useState(false);
 
+  const buildFilterQuery = useCallback(() => {
+    const params = new URLSearchParams();
+    if (search.trim()) params.set("search", search.trim());
+    if (locationFilter.trim()) params.set("location", locationFilter.trim());
+    if (skillFilter.trim()) params.set("skill", skillFilter.trim());
+    if (minExpFilter.trim()) params.set("min_experience", minExpFilter.trim());
+    if (consentOnly) params.set("consent_only", "true");
+    return params;
+  }, [search, locationFilter, skillFilter, minExpFilter, consentOnly]);
+
   const loadData = useCallback(async () => {
     setLoading(true);
     try {
-      const q = search.trim()
-        ? `?search=${encodeURIComponent(search.trim())}&page_size=50`
-        : "?page_size=50";
+      const params = buildFilterQuery();
+      params.set("page_size", "50");
       const [candRes, jobRes] = await Promise.all([
-        apiRequest<PaginatedResponse<CandidateItem>>(`/candidates${q}`),
+        apiRequest<PaginatedResponse<CandidateItem>>(
+          `/candidates?${params.toString()}`
+        ),
         apiRequest<PaginatedResponse<JobItem>>("/jobs?page_size=100"),
       ]);
       setCandidates(candRes.items);
@@ -62,11 +79,43 @@ export default function CandidatesPage() {
     } finally {
       setLoading(false);
     }
-  }, [search]);
+  }, [buildFilterQuery]);
 
   useEffect(() => {
     void loadData();
   }, [loadData]);
+
+  const handleExportCsv = async () => {
+    setExporting(true);
+    setError(null);
+    try {
+      const params = buildFilterQuery();
+      const token = getStoredToken();
+      const res = await fetch(
+        `${API_BASE_URL}/candidates/export?${params.toString()}`,
+        {
+          headers: token ? { Authorization: `Bearer ${token}` } : {},
+        }
+      );
+      if (!res.ok) {
+        throw new Error("CSV export requires Owner or Admin permissions.");
+      }
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "smarthire-candidates-export.csv";
+      a.click();
+      URL.revokeObjectURL(url);
+      setFeedback(
+        "Privacy-safe CSV downloaded (omits email/phone/resume text; audit logged)."
+      );
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "CSV export failed.");
+    } finally {
+      setExporting(false);
+    }
+  };
 
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -133,25 +182,36 @@ export default function CandidatesPage() {
     <div className="space-y-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-ink-900">
+          <h1 className="text-2xl font-semibold tracking-tight text-[#172923]">
             Candidates
           </h1>
-          <p className="mt-0.5 text-sm text-ink-500">
-            Organization-scoped candidate directory. Use synthetic profiles for
-            development.
+          <p className="mt-0.5 text-sm text-[#63716A]">
+            Filter by skill, location, experience, and consent. Use synthetic
+            profiles for development.
           </p>
         </div>
-        <Button onClick={() => setShowAdd((v) => !v)}>
-          {showAdd ? (
-            <>
-              <X className="h-4 w-4" /> Close
-            </>
-          ) : (
-            <>
-              <Plus className="h-4 w-4" /> Add Candidate
-            </>
+        <div className="flex flex-wrap gap-2">
+          {isAdmin && (
+            <Button
+              variant="secondary"
+              loading={exporting}
+              onClick={() => void handleExportCsv()}
+            >
+              <Download className="h-4 w-4" /> Export Privacy-Safe CSV
+            </Button>
           )}
-        </Button>
+          <Button onClick={() => setShowAdd((v) => !v)}>
+            {showAdd ? (
+              <>
+                <X className="h-4 w-4" /> Close
+              </>
+            ) : (
+              <>
+                <Plus className="h-4 w-4" /> Add Candidate
+              </>
+            )}
+          </Button>
+        </div>
       </div>
 
       {error && <Alert tone="error" message={error} />}
@@ -159,7 +219,7 @@ export default function CandidatesPage() {
 
       {showAdd && (
         <Card className="p-6">
-          <h2 className="mb-4 text-base font-semibold text-ink-900">
+          <h2 className="mb-4 text-base font-semibold text-[#172923]">
             Add Candidate (Synthetic / Manual Entry)
           </h2>
           <form onSubmit={(e) => void handleCreate(e)} className="space-y-4">
@@ -176,7 +236,7 @@ export default function CandidatesPage() {
                 <Input
                   required
                   type="email"
-                  placeholder="rohan@example.invalid"
+                  placeholder="rohan@example.com"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                 />
@@ -219,22 +279,19 @@ export default function CandidatesPage() {
                 </Select>
               </Field>
             </div>
-            <Field
-              label="Skills (comma-separated)"
-              hint="Resume PDF/DOCX auto-extraction arrives in Phase 2."
-            >
+            <Field label="Skills (comma-separated)">
               <Input
                 placeholder="Python, FastAPI, PostgreSQL, Docker"
                 value={skillsText}
                 onChange={(e) => setSkillsText(e.target.value)}
               />
             </Field>
-            <label className="flex items-center gap-2 text-sm text-ink-700">
+            <label className="flex items-center gap-2 text-sm text-[#172923]">
               <input
                 type="checkbox"
                 checked={consentGiven}
                 onChange={(e) => setConsentGiven(e.target.checked)}
-                className="h-4 w-4 rounded border-ink-300 text-brand-600"
+                className="h-4 w-4 rounded border-[#CED5CC] accent-[#173B32]"
               />
               Candidate notice / consent recorded for recruitment processing
             </label>
@@ -247,23 +304,54 @@ export default function CandidatesPage() {
         </Card>
       )}
 
-      <div className="relative max-w-md">
-        <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-ink-400" />
-        <Input
-          className="pl-9"
-          placeholder="Search name, email, role, or location..."
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-        />
-      </div>
+      <Card className="p-4">
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+          <div className="relative lg:col-span-2">
+            <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-[#89948D]" />
+            <Input
+              className="pl-9"
+              placeholder="Search name, email, role..."
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+            />
+          </div>
+          <Input
+            placeholder="Filter location"
+            value={locationFilter}
+            onChange={(e) => setLocationFilter(e.target.value)}
+          />
+          <Input
+            placeholder="Filter skill (e.g. Python)"
+            value={skillFilter}
+            onChange={(e) => setSkillFilter(e.target.value)}
+          />
+          <Input
+            type="number"
+            min={0}
+            step="0.5"
+            placeholder="Min years exp"
+            value={minExpFilter}
+            onChange={(e) => setMinExpFilter(e.target.value)}
+          />
+        </div>
+        <label className="mt-3 flex items-center gap-2 text-xs text-[#63716A]">
+          <input
+            type="checkbox"
+            checked={consentOnly}
+            onChange={(e) => setConsentOnly(e.target.checked)}
+            className="h-3.5 w-3.5 rounded border-[#CED5CC] accent-[#173B32]"
+          />
+          Show only candidates with recorded consent
+        </label>
+      </Card>
 
       {loading ? (
         <PageLoader label="Loading candidates..." />
       ) : candidates.length === 0 ? (
         <EmptyState
           icon={<Users className="h-5 w-5" />}
-          title="No candidates yet"
-          description="Add a synthetic candidate record to test job assignments and pipeline stages."
+          title="No candidates match"
+          description="Adjust your filters or add a synthetic candidate record to test job assignments and pipeline stages."
           action={
             <Button onClick={() => setShowAdd(true)}>
               <Plus className="h-4 w-4" /> Add Candidate
@@ -274,28 +362,28 @@ export default function CandidatesPage() {
         <Card className="overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
-              <thead className="border-b border-ink-200 bg-ink-50 text-xs font-semibold uppercase tracking-wide text-ink-500">
+              <thead className="border-b border-[#E1E6DF] bg-[#EAF0E9]/45 text-xs font-semibold uppercase tracking-wide text-[#63716A]">
                 <tr>
                   <th className="px-4 py-3">Candidate</th>
                   <th className="px-4 py-3">Title &amp; Exp</th>
                   <th className="px-4 py-3">Skills</th>
                   <th className="px-4 py-3">Applications</th>
                   <th className="px-4 py-3">Added</th>
-                  {canDelete && <th className="px-4 py-3 text-right">Actions</th>}
+                  {isAdmin && <th className="px-4 py-3 text-right">Actions</th>}
                 </tr>
               </thead>
-              <tbody className="divide-y divide-ink-100">
+              <tbody className="divide-y divide-[#E1E6DF]">
                 {candidates.map((cand) => (
-                  <tr key={cand.id} className="hover:bg-ink-50/70">
+                  <tr key={cand.id} className="hover:bg-[#EDF2EC]/50">
                     <td className="px-4 py-3">
-                      <p className="font-medium text-ink-900">
+                      <p className="font-medium text-[#172923]">
                         {cand.full_name}
                       </p>
-                      <p className="text-xs text-ink-500">{cand.email}</p>
+                      <p className="text-xs text-[#63716A]">{cand.email}</p>
                     </td>
-                    <td className="px-4 py-3 text-xs text-ink-700">
+                    <td className="px-4 py-3 text-xs text-[#172923]">
                       <p>{cand.current_title ?? "—"}</p>
-                      <p className="text-ink-500">
+                      <p className="text-[#63716A]">
                         {cand.total_experience_years != null
                           ? `${cand.total_experience_years} yrs`
                           : "Exp unknown"}{" "}
@@ -305,7 +393,7 @@ export default function CandidatesPage() {
                     <td className="px-4 py-3">
                       <div className="flex max-w-xs flex-wrap gap-1">
                         {cand.skills.length === 0 ? (
-                          <span className="text-xs text-ink-400">
+                          <span className="text-xs text-[#89948D]">
                             Not listed
                           </span>
                         ) : (
@@ -319,7 +407,7 @@ export default function CandidatesPage() {
                     </td>
                     <td className="px-4 py-3">
                       {cand.applications.length === 0 ? (
-                        <span className="text-xs text-ink-400">Unassigned</span>
+                        <span className="text-xs text-[#89948D]">Unassigned</span>
                       ) : (
                         <div className="space-y-1">
                           {cand.applications.map((app) => (
@@ -330,7 +418,7 @@ export default function CandidatesPage() {
                               <Badge tone={statusBadgeTone(app.stage)}>
                                 {formatLabel(app.stage)}
                               </Badge>
-                              <span className="truncate text-ink-600">
+                              <span className="truncate text-[#63716A]">
                                 {app.job_title}
                               </span>
                             </div>
@@ -338,10 +426,10 @@ export default function CandidatesPage() {
                         </div>
                       )}
                     </td>
-                    <td className="px-4 py-3 text-xs text-ink-500">
+                    <td className="px-4 py-3 text-xs text-[#63716A]">
                       {formatDate(cand.created_at)}
                     </td>
-                    {canDelete && (
+                    {isAdmin && (
                       <td className="px-4 py-3 text-right">
                         <Button
                           variant="ghost"
@@ -349,7 +437,7 @@ export default function CandidatesPage() {
                           aria-label={`Erase ${cand.full_name}`}
                           onClick={() => void handleDelete(cand)}
                         >
-                          <Trash2 className="h-4 w-4 text-ink-500 hover:text-red-600" />
+                          <Trash2 className="h-4 w-4 text-[#63716A] hover:text-[#C75A55]" />
                         </Button>
                       </td>
                     )}

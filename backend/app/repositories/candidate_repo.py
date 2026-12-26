@@ -29,6 +29,11 @@ class CandidateRepository:
         org_id: str,
         *,
         search: str | None = None,
+        location: str | None = None,
+        min_experience: float | None = None,
+        max_experience: float | None = None,
+        skill: str | None = None,
+        consent_only: bool = False,
         page: int = 1,
         page_size: int = 20,
     ) -> tuple[list[Candidate], int]:
@@ -43,6 +48,35 @@ class CandidateRepository:
                     Candidate.location.ilike(term),
                 )
             )
+        if location:
+            filters.append(Candidate.location.ilike(f"%{location.strip()}%"))
+        if min_experience is not None:
+            filters.append(Candidate.total_experience_years >= min_experience)
+        if max_experience is not None:
+            filters.append(Candidate.total_experience_years <= max_experience)
+        if consent_only:
+            filters.append(Candidate.consent_given.is_(True))
+
+        # Apply skill filter portably in Python (works identically on SQLite & PostgreSQL JSON)
+        if skill and skill.strip():
+            needle = skill.strip().lower()
+            all_rows = list(
+                self.db.scalars(
+                    select(Candidate)
+                    .options(selectinload(Candidate.applications).selectinload(Application.job))
+                    .where(*filters)
+                    .order_by(Candidate.created_at.desc())
+                ).all()
+            )
+            matched = [
+                c
+                for c in all_rows
+                if any(needle in s.lower() for s in (c.skills or []))
+            ]
+            total = len(matched)
+            start = (page - 1) * page_size
+            return matched[start : start + page_size], total
+
         total = self.db.scalar(select(func.count()).select_from(Candidate).where(*filters)) or 0
         items = list(
             self.db.scalars(

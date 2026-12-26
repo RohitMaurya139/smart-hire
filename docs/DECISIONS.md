@@ -120,3 +120,11 @@
 - **Decision:** Add `ai_engine/embeddings.py` with `MockEmbeddingProvider` (default, ₹0, deterministic), `GeminiEmbeddingProvider` (`gemini-embedding-001` via REST + `x-goog-api-key` header), `NvidiaEmbeddingProvider` (`nvidia/nemotron-3.5-embed-8b` via OpenAI-compatible `/embeddings`), and pure-Python `cosine_similarity()`. Also upgrade `GeminiProvider.list_models()` to follow `nextPageToken` pagination (`pageSize=200`).
 - **Rationale:** Matches the user's selected embedding models without pulling heavy extra SDKs (`langchain-google-genai`, `langchain-nvidia-ai-endpoints`, `numpy`). Live `/models` checks confirmed both `gemini-embedding-001` (found on page 2 of 75 Gemini models!) and `nvidia/nemotron-3.5-embed-8b` are enabled in the user's accounts.
 - **Consequences:** Ready for semantic search / RAG / `pgvector` in upcoming milestones while preserving `AI_EMBEDDING_PROVIDER=mock` as the zero-budget default.
+
+## ADR-016 — Recharts for Analytics Visualizations & Privacy-Safe CSV Export
+- **Date:** 2026-12-27
+- **Status:** Accepted
+- **Decision:** Add `recharts` (`3.11.3`, MIT, ₹0) for interactive Hiring Funnel, Applications Trend, and Applications-by-Job charts on `/dashboard/analytics`. Implement `GET /api/v1/candidates/export` as an Owner/Admin-only privacy-safe CSV endpoint that omits email, phone, and resume text, neutralizes spreadsheet formula injection (`=`, `+`, `-`, `@`, tab, CR prefixed with `'`), and logs `candidates_exported`.
+- **Rationale:** Recharts is React 19 compatible, lightweight when route-split to `/dashboard/analytics` (all other routes stay ~114–120 kB First Load JS), and zero-cost. Privacy-safe CSV export avoids accidental PII exfiltration and Excel formula execution attacks.
+- **Alternatives Considered:** Chart.js (imperative canvas wrappers less ergonomic in React), raw SVG bars (harder to make interactive with tooltips/resizing).
+- **Consequences:** Analytics dashboard gains genuine interactive charts and real-time `ai_runs` usage metering without forced billing.

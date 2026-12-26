@@ -156,3 +156,112 @@ class OrganizationService:
             **InvitationResponse.model_validate(invite).model_dump(),
             dev_invite_token=raw_token,
         )
+
+    def deactivate_member(
+        self,
+        *,
+        org_id: str,
+        actor_user_id: str,
+        actor_role: str,
+        member_id: str,
+    ) -> MemberResponse:
+        require_role(actor_role, ADMIN_ROLES)
+        member = self.org_repo.get_member_by_id(org_id, member_id)
+        if not member:
+            raise NotFoundError("Team member not found.")
+        if member.user_id == actor_user_id:
+            raise BadRequestError(
+                "You cannot deactivate your own active membership.",
+                code="SELF_DEACTIVATION_BLOCKED",
+            )
+        if member.role == OrgRole.OWNER.value and member.is_active:
+            if self.org_repo.count_active_owners(org_id) <= 1:
+                raise BadRequestError(
+                    "Cannot deactivate the last active organization owner.",
+                    code="LAST_OWNER_PROTECTED",
+                )
+        member.is_active = False
+        self.audit_repo.log(
+            organization_id=org_id,
+            actor_user_id=actor_user_id,
+            entity_type="organization_member",
+            entity_id=member.id,
+            action="member_deactivated",
+            metadata={"role": member.role},
+        )
+        self.db.commit()
+        self.db.refresh(member)
+        return MemberResponse(
+            id=member.id,
+            user_id=member.user_id,
+            email=member.user.email,
+            full_name=member.user.full_name,
+            role=member.role,
+            is_active=member.is_active,
+            joined_at=member.joined_at,
+        )
+
+    def reactivate_member(
+        self,
+        *,
+        org_id: str,
+        actor_user_id: str,
+        actor_role: str,
+        member_id: str,
+    ) -> MemberResponse:
+        require_role(actor_role, ADMIN_ROLES)
+        member = self.org_repo.get_member_by_id(org_id, member_id)
+        if not member:
+            raise NotFoundError("Team member not found.")
+        member.is_active = True
+        self.audit_repo.log(
+            organization_id=org_id,
+            actor_user_id=actor_user_id,
+            entity_type="organization_member",
+            entity_id=member.id,
+            action="member_reactivated",
+            metadata={"role": member.role},
+        )
+        self.db.commit()
+        self.db.refresh(member)
+        return MemberResponse(
+            id=member.id,
+            user_id=member.user_id,
+            email=member.user.email,
+            full_name=member.user.full_name,
+            role=member.role,
+            is_active=member.is_active,
+            joined_at=member.joined_at,
+        )
+
+    def revoke_invitation(
+        self,
+        *,
+        org_id: str,
+        actor_user_id: str,
+        actor_role: str,
+        invite_id: str,
+    ) -> InvitationResponse:
+        require_role(actor_role, ADMIN_ROLES)
+        from sqlalchemy import select
+
+        inv = self.db.scalar(
+            select(Invitation).where(
+                Invitation.organization_id == org_id,
+                Invitation.id == invite_id,
+            )
+        )
+        if not inv:
+            raise NotFoundError("Invitation not found.")
+        inv.status = "revoked"
+        self.audit_repo.log(
+            organization_id=org_id,
+            actor_user_id=actor_user_id,
+            entity_type="invitation",
+            entity_id=inv.id,
+            action="invitation_revoked",
+            metadata={"role": inv.role},
+        )
+        self.db.commit()
+        self.db.refresh(inv)
+        return InvitationResponse.model_validate(inv)

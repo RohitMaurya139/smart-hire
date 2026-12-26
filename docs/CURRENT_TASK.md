@@ -1,24 +1,24 @@
 # Current Task — SmartHire
 
 > **Last Updated:** 2026-12-27
-> **Active Branch:** `master` (HEAD `83ec5bb` + uncommitted Phase 4 implementation)
-> **Session Status:** Phase 4 — Recruitment Automation complete & verified (`34/34` backend tests, `0` ruff errors, `tsc --noEmit` 0 errors, `22/22` Next.js 15.5.31 static routes).
+> **Active Branch:** `master` (HEAD `44d0af6` + uncommitted Phase 5 implementation)
+> **Session Status:** Phase 5 — Analytics & SaaS Readiness complete & verified (`37/37` backend tests, `0` ruff errors, `tsc --noEmit` 0 errors, `23/23` Next.js 15.5.31 static routes).
 
 ---
 
-## Completed in This Task (Phase 4)
-- `Communication` ORM model + `CommunicationType` / `CommunicationStatus` enums.
-- `ai_engine/workflows/comm_drafter.py` (strict Pydantic `CommunicationDraftOutput`, `LLMRouter` routing via `AITask.COMMUNICATION_DRAFT`, deterministic mock fallback, `placeholders_to_verify`).
-- `backend/app/schemas/phase4.py`, `backend/app/repositories/communication_repo.py`, `backend/app/services/communication_service.py`, `backend/app/api/v1/communications.py`.
-- `PATCH /api/v1/interviews/{interview_id}` for timezone-safe rescheduling, link updates, status updates, and refreshed invite drafts.
-- Frontend `/dashboard/communications` (new `AppShell` nav item), enhanced drag-and-drop Kanban with human confirmation modal on `/dashboard/applications`, enhanced reschedule UI + Communications link on `/dashboard/interviews`, and filterable paginated Activity Timeline on `/dashboard/analytics`.
-- Automated tests: `backend/tests/test_phase4_automation.py`.
+## Completed in This Task (Phase 5)
+- Installed `recharts` (`3.11.3`, MIT, recorded in `ADR-016`).
+- Added `GET /api/v1/analytics/detailed` (funnel conversion, time-in-stage, time-to-hire, daily trend, top jobs, `ai_runs` usage metering) and upgraded `/dashboard/analytics` with interactive Recharts visualizations.
+- Added member deactivation/reactivation and invitation revoke endpoints + upgraded `/dashboard/team` to SmartHire palette.
+- Added advanced candidate filtering (`location`, `min_experience`, `max_experience`, `skill`, `consent_only`) and Owner/Admin privacy-safe CSV export (`GET /api/v1/candidates/export`) + upgraded `/dashboard/candidates` to SmartHire palette.
+- Added `OnboardingRecord` model, `/api/v1/onboarding-records`, and `/dashboard/onboarding` workspace (`AppShell` nav item).
+- Added `backend/tests/test_phase5_analytics_saas.py` (`37/37` passing).
 
 ## Outstanding Issues / Notes
 - `StarletteDeprecationWarning` about `httpx` vs `httpx2` in `TestClient` (non-blocking).
-- Initial Alembic migration revision against live PostgreSQL 16 not yet generated (Docker daemon offline in sandbox; SQLite auto-creates new tables in `development` mode).
-- External email delivery intentionally kept in local sandbox/copy mode per ₹0 budget rule.
+- Initial Alembic migration revision against live PostgreSQL 16 still pending (Docker daemon offline in sandbox; SQLite auto-creates new tables in `APP_ENV=development`).
+- `pnpm add recharts` emitted a non-blocking ignored-build-scripts warning for `sharp`.
 
 ## Exact Next Action
-1. Review and commit the Phase 4 changes on `master`.
-2. Proceed to **Phase 5: Analytics & SaaS Readiness** (interactive Recharts visualizations, CSV export, member deactivation/invite acceptance UX, `ai_runs` usage view, onboarding records) and/or generate the initial Alembic migration against PostgreSQL 16.
+1. Review and commit Phase 5 changes on `master`.
+2. Proceed to **Phase 6: Testing, Hardening & Free-Tier Deployment** (PostgreSQL 16 + Alembic migration, Playwright E2E tests, cookie/CSRF/rate-limit hardening, security audit, ₹0 hosting options evaluation).

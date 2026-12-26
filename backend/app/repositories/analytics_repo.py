@@ -109,10 +109,11 @@ class AnalyticsRepository:
                 d = app.created_at.date()
                 if start_date <= d <= today:
                     buckets[d.isoformat()] += 1
-        return [
-            ((start_date + timedelta(days=i)).isoformat(), buckets.get((start_date + timedelta(days=i)).isoformat(), 0))
-            for i in range(days)
-        ]
+        out: list[tuple[str, int]] = []
+        for i in range(days):
+            key = (start_date + timedelta(days=i)).isoformat()
+            out.append((key, buckets.get(key, 0)))
+        return out
 
     def get_ai_runs_for_org(self, org_id: str) -> list[AIRun]:
         return list(self.db.scalars(select(AIRun).where(AIRun.organization_id == org_id)).all())

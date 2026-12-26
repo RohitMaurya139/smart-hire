@@ -58,13 +58,13 @@
 - [x] In-app activity notifications & paginated/filterable Organization Activity Timeline on `/dashboard/analytics`.
 - [ ] Optional background queue (Redis) only if bulk processing warrants it (deferred — zero-budget ₹0).
 
-## Phase 5 — Analytics & SaaS Readiness
+## Phase 5 — Analytics & SaaS Readiness *(Complete & Verified)*
 *Dependencies: Phase 1 analytics/RBAC + Phase 4 scheduling/pipeline timestamps.*
-- [ ] Rich Recharts funnel, stage conversion, time-in-stage, time-to-hire, applications-by-job/date charts.
-- [ ] Organization administration enhancements, invitation acceptance flow, member deactivation.
-- [ ] Advanced candidate/application filtering & privacy-safe CSV export.
-- [ ] Usage metering groundwork (`ai_runs` dashboards per org) without forced billing.
-- [ ] Onboarding module (Release 3: joining date, checklist, offer draft).
+- [x] Rich Recharts funnel, applications-by-date trend, applications-by-job horizontal bar, stage conversion & time-to-hire (`GET /api/v1/analytics/detailed`, `/dashboard/analytics`).
+- [x] Organization administration enhancements: member deactivation/reactivation (protects self & last owner), invitation revoke (`/members/{id}`, `/members/{id}/reactivate`, `/members/invitations/{id}/revoke`).
+- [x] Advanced candidate filtering (`location`, `min_experience`, `max_experience`, `skill`, `consent_only`) & privacy-safe CSV export (`GET /api/v1/candidates/export`).
+- [x] Usage metering (`ai_runs` breakdown by provider/task on `/dashboard/analytics`) without forced billing.
+- [x] Onboarding module (`onboarding_records`, `/api/v1/onboarding-records`, `/dashboard/onboarding`: joining date, checklist, internal offer draft).
 
 ## Phase 6 — Testing, Hardening & Free-Tier Deployment
 *Dependencies: Phases 1–5 feature-complete; `next` CVE patch & PostgreSQL Alembic verification.*

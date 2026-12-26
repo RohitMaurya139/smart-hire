@@ -160,15 +160,18 @@ export function statusBadgeTone(status: string): BadgeTone {
     case "interview":
     case "copied":
     case "scheduled":
+    case "in_progress":
       return "blue";
     case "screening":
     case "paused":
     case "pending":
     case "rescheduled":
+    case "deferred":
       return "amber";
     case "rejected":
     case "closed":
     case "cancelled":
+    case "revoked":
       return "red";
     case "withdrawn":
     case "archived":

@@ -225,3 +225,59 @@ export interface CommunicationItem {
   sent_at: string | null;
   created_at: string;
 }
+
+export interface DetailedAnalytics {
+  total_applications: number;
+  selected_count: number;
+  avg_time_to_hire_days: number | null;
+  funnel: Array<{
+    stage: ApplicationStage;
+    count: number;
+    conversion_pct: number;
+    avg_days_in_stage: number | null;
+  }>;
+  applications_by_date: Array<{ date: string; count: number }>;
+  applications_by_job: Array<{
+    job_id: string;
+    title: string;
+    status: JobStatus;
+    department: string | null;
+    application_count: number;
+  }>;
+  ai_usage: {
+    total_runs: number;
+    completed_runs: number;
+    failed_runs: number;
+    total_input_tokens: number;
+    total_output_tokens: number;
+    by_provider: Array<{
+      provider: string;
+      runs: number;
+      input_tokens: number;
+      output_tokens: number;
+    }>;
+    by_task: Array<{ task_type: string; runs: number }>;
+  };
+}
+
+export type OnboardingStatus = "pending" | "in_progress" | "completed" | "deferred";
+
+export interface OnboardingChecklistItem {
+  id: string;
+  label: string;
+  completed: boolean;
+}
+
+export interface OnboardingRecordItem {
+  id: string;
+  organization_id: string;
+  application_id: string;
+  candidate_name: string;
+  job_title: string;
+  joining_date: string | null;
+  status: OnboardingStatus;
+  checklist: OnboardingChecklistItem[];
+  offer_draft: string;
+  created_at: string;
+  updated_at: string;
+}

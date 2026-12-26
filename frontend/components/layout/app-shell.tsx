@@ -18,6 +18,7 @@ import {
   Plus,
   Settings,
   Sparkles,
+  UserCheck,
   Users,
   UsersRound,
   X,
@@ -59,6 +60,12 @@ const NAV_ITEMS: NavItem[] = [
     label: "Communications",
     icon: Mail,
     phaseBadge: "P4",
+  },
+  {
+    href: "/dashboard/onboarding",
+    label: "Onboarding",
+    icon: UserCheck,
+    phaseBadge: "P5",
   },
   {
     href: "/dashboard/assistant",

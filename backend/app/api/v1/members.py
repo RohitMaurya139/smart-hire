@@ -67,3 +67,45 @@ def create_invitation(
         actor_role=ctx.role,
         payload=payload,
     )
+
+
+@router.delete("/{member_id}", response_model=MemberResponse)
+def deactivate_member(
+    member_id: str,
+    ctx: CurrentContext = Depends(get_current_context),
+    db: Session = Depends(get_db),
+) -> MemberResponse:
+    return OrganizationService(db).deactivate_member(
+        org_id=ctx.organization.id,
+        actor_user_id=ctx.user.id,
+        actor_role=ctx.role,
+        member_id=member_id,
+    )
+
+
+@router.post("/{member_id}/reactivate", response_model=MemberResponse)
+def reactivate_member(
+    member_id: str,
+    ctx: CurrentContext = Depends(get_current_context),
+    db: Session = Depends(get_db),
+) -> MemberResponse:
+    return OrganizationService(db).reactivate_member(
+        org_id=ctx.organization.id,
+        actor_user_id=ctx.user.id,
+        actor_role=ctx.role,
+        member_id=member_id,
+    )
+
+
+@router.post("/invitations/{invite_id}/revoke", response_model=InvitationResponse)
+def revoke_invitation(
+    invite_id: str,
+    ctx: CurrentContext = Depends(get_current_context),
+    db: Session = Depends(get_db),
+) -> InvitationResponse:
+    return OrganizationService(db).revoke_invitation(
+        org_id=ctx.organization.id,
+        actor_user_id=ctx.user.id,
+        actor_role=ctx.role,
+        invite_id=invite_id,
+    )

@@ -18,6 +18,11 @@ router = APIRouter(prefix="/candidates", tags=["Candidates"])
 @router.get("", response_model=PaginatedResponse[CandidateResponse])
 def list_candidates(
     search: str | None = None,
+    location: str | None = None,
+    min_experience: float | None = Query(default=None, ge=0),
+    max_experience: float | None = Query(default=None, ge=0),
+    skill: str | None = None,
+    consent_only: bool = False,
     page: int = Query(default=1, ge=1),
     page_size: int = Query(default=20, ge=1, le=100),
     ctx: CurrentContext = Depends(get_current_context),
@@ -27,8 +32,40 @@ def list_candidates(
         org_id=ctx.organization.id,
         actor_role=ctx.role,
         search=search,
+        location=location,
+        min_experience=min_experience,
+        max_experience=max_experience,
+        skill=skill,
+        consent_only=consent_only,
         page=page,
         page_size=page_size,
+    )
+
+
+@router.get("/export")
+def export_candidates_csv(
+    search: str | None = None,
+    location: str | None = None,
+    skill: str | None = None,
+    consent_only: bool = False,
+    ctx: CurrentContext = Depends(get_current_context),
+    db: Session = Depends(get_db),
+) -> Response:
+    csv_body = CandidateService(db).export_candidates_csv(
+        org_id=ctx.organization.id,
+        actor_user_id=ctx.user.id,
+        actor_role=ctx.role,
+        search=search,
+        location=location,
+        skill=skill,
+        consent_only=consent_only,
+    )
+    return Response(
+        content=csv_body,
+        media_type="text/csv; charset=utf-8",
+        headers={
+            "Content-Disposition": 'attachment; filename="smarthire-candidates-export.csv"'
+        },
     )
 
 

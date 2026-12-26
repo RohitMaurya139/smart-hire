@@ -1,7 +1,18 @@
 "use client";
 
 import React, { useCallback, useEffect, useState } from "react";
-import { Activity, BarChart3 } from "lucide-react";
+import { Activity, BarChart3, Cpu } from "lucide-react";
+import {
+  Area,
+  AreaChart,
+  Bar,
+  BarChart,
+  CartesianGrid,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from "recharts";
 
 import {
   Alert,
@@ -16,6 +27,7 @@ import { formatDate, formatLabel } from "@/lib/utils";
 import type {
   ActivityLogItem,
   AnalyticsOverview,
+  DetailedAnalytics,
   PaginatedResponse,
 } from "@/types/api";
 
@@ -26,27 +38,43 @@ const ENTITY_TYPES = [
   "application",
   "interview",
   "communication",
+  "onboarding",
+  "organization_member",
+  "invitation",
   "assistant",
 ];
 
 export default function AnalyticsPage() {
-  const [data, setData] = useState<AnalyticsOverview | null>(null);
+  const [overview, setOverview] = useState<AnalyticsOverview | null>(null);
+  const [detailed, setDetailed] = useState<DetailedAnalytics | null>(null);
+  const [days, setDays] = useState("14");
   const [logs, setLogs] = useState<PaginatedResponse<ActivityLogItem> | null>(null);
   const [entityFilter, setEntityFilter] = useState("");
   const [page, setPage] = useState(1);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
 
+  const loadAnalytics = useCallback(async () => {
+    try {
+      const [ov, det] = await Promise.all([
+        apiRequest<AnalyticsOverview>("/analytics/overview"),
+        apiRequest<DetailedAnalytics>(`/analytics/detailed?days=${days}`),
+      ]);
+      setOverview(ov);
+      setDetailed(det);
+      setError(null);
+    } catch (err: unknown) {
+      setError(
+        err instanceof Error ? err.message : "Failed to load analytics."
+      );
+    } finally {
+      setLoading(false);
+    }
+  }, [days]);
+
   useEffect(() => {
-    apiRequest<AnalyticsOverview>("/analytics/overview")
-      .then(setData)
-      .catch((err: unknown) =>
-        setError(
-          err instanceof Error ? err.message : "Failed to load analytics."
-        )
-      )
-      .finally(() => setLoading(false));
-  }, []);
+    void loadAnalytics();
+  }, [loadAnalytics]);
 
   const loadLogs = useCallback(async () => {
     try {
@@ -66,45 +94,67 @@ export default function AnalyticsPage() {
   }, [loadLogs]);
 
   if (loading) return <PageLoader label="Computing metrics..." />;
-  if (error || !data) {
+  if (error || !overview || !detailed) {
     return <Alert tone="error" message={error ?? "Analytics unavailable."} />;
   }
 
-  const maxCount = Math.max(1, ...data.stage_breakdown.map((s) => s.count));
   const selectionRate =
-    data.total_applications > 0
-      ? Math.round((data.selected_count / data.total_applications) * 100)
+    overview.total_applications > 0
+      ? Math.round((overview.selected_count / overview.total_applications) * 100)
       : 0;
+
+  const funnelChartData = detailed.funnel.map((s) => ({
+    name: formatLabel(s.stage),
+    count: s.count,
+    conversion: s.conversion_pct,
+    avgDays: s.avg_days_in_stage,
+  }));
+
+  const dateChartData = detailed.applications_by_date.map((d) => ({
+    date: d.date.slice(5),
+    count: d.count,
+  }));
+
+  const jobChartData = detailed.applications_by_job.slice(0, 6).map((j) => ({
+    title: j.title.length > 22 ? `${j.title.slice(0, 20)}…` : j.title,
+    applications: j.application_count,
+  }));
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight text-[#172923]">
-          Analytics &amp; Activity Timeline
-        </h1>
-        <p className="mt-0.5 text-sm text-[#63716A]">
-          Live metrics and append-only audit timeline computed directly from
-          your organization&apos;s recruitment records.
-        </p>
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h1 className="text-2xl font-semibold tracking-tight text-[#172923]">
+            Analytics &amp; Activity Timeline
+          </h1>
+          <p className="mt-0.5 text-sm text-[#63716A]">
+            Live pipeline metrics, AI usage metering, and append-only audit
+            history for your organization.
+          </p>
+        </div>
+        <Select
+          aria-label="Analytics trend window"
+          className="sm:w-44"
+          value={days}
+          onChange={(e) => setDays(e.target.value)}
+        >
+          <option value="14">Last 14 days</option>
+          <option value="30">Last 30 days</option>
+          <option value="60">Last 60 days</option>
+        </Select>
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <Card className="p-5">
           <p className="text-xs font-medium text-[#63716A]">Total Applications</p>
           <p className="mt-2 text-3xl font-bold text-[#172923]">
-            {data.total_applications}
+            {overview.total_applications}
           </p>
         </Card>
         <Card className="p-5">
           <p className="text-xs font-medium text-[#63716A]">Active Openings</p>
           <p className="mt-2 text-3xl font-bold text-[#172923]">
-            {data.active_jobs}
-          </p>
-        </Card>
-        <Card className="p-5">
-          <p className="text-xs font-medium text-[#63716A]">In Interview Stage</p>
-          <p className="mt-2 text-3xl font-bold text-[#172923]">
-            {data.interviews_stage_count}
+            {overview.active_jobs}
           </p>
         </Card>
         <Card className="p-5">
@@ -113,41 +163,178 @@ export default function AnalyticsPage() {
             {selectionRate}%
           </p>
         </Card>
+        <Card className="p-5">
+          <p className="text-xs font-medium text-[#63716A]">
+            Avg Time to Hire
+          </p>
+          <p className="mt-2 text-3xl font-bold text-[#172923]">
+            {detailed.avg_time_to_hire_days != null
+              ? `${detailed.avg_time_to_hire_days}d`
+              : "—"}
+          </p>
+          <p className="mt-1 text-[11px] text-[#89948D]">
+            {detailed.selected_count} selected candidate
+            {detailed.selected_count === 1 ? "" : "s"}
+          </p>
+        </Card>
       </div>
 
-      <Card className="p-6">
-        <div className="mb-4 flex items-center gap-2">
-          <BarChart3 className="h-4 w-4 text-[#173B32]" />
-          <h2 className="text-sm font-semibold text-[#172923]">
-            Hiring Funnel Distribution
-          </h2>
-        </div>
-        <div className="space-y-3">
-          {data.stage_breakdown.map((s) => (
-            <div
-              key={s.stage}
-              className="grid grid-cols-[120px_1fr_40px] items-center gap-3 text-xs"
-            >
-              <span className="font-medium text-[#172923]">
-                {formatLabel(s.stage)}
-              </span>
-              <div className="h-3 overflow-hidden rounded-full bg-[#EAF0E9]">
-                <div
-                  className="h-full rounded-full bg-[#173B32]"
-                  style={{ width: `${Math.round((s.count / maxCount) * 100)}%` }}
+      <div className="grid gap-6 lg:grid-cols-2">
+        <Card className="p-6">
+          <div className="mb-4 flex items-center gap-2">
+            <BarChart3 className="h-4 w-4 text-[#173B32]" />
+            <h2 className="text-sm font-semibold text-[#172923]">
+              Hiring Funnel Distribution
+            </h2>
+          </div>
+          <div className="h-64 w-full">
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart data={funnelChartData}>
+                <CartesianGrid strokeDasharray="3 3" stroke="#E1E6DF" />
+                <XAxis
+                  dataKey="name"
+                  tick={{ fontSize: 11, fill: "#63716A" }}
+                  axisLine={{ stroke: "#E1E6DF" }}
                 />
-              </div>
-              <span className="text-right font-semibold text-[#172923]">
-                {s.count}
-              </span>
+                <YAxis
+                  allowDecimals={false}
+                  tick={{ fontSize: 11, fill: "#63716A" }}
+                  axisLine={{ stroke: "#E1E6DF" }}
+                />
+                <Tooltip />
+                <Bar dataKey="count" fill="#173B32" radius={[6, 6, 0, 0]} />
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+        </Card>
+
+        <Card className="p-6">
+          <div className="mb-4 flex items-center justify-between">
+            <h2 className="text-sm font-semibold text-[#172923]">
+              Applications Trend ({days}d)
+            </h2>
+          </div>
+          <div className="h-64 w-full">
+            <ResponsiveContainer width="100%" height="100%">
+              <AreaChart data={dateChartData}>
+                <CartesianGrid strokeDasharray="3 3" stroke="#E1E6DF" />
+                <XAxis
+                  dataKey="date"
+                  tick={{ fontSize: 11, fill: "#63716A" }}
+                  axisLine={{ stroke: "#E1E6DF" }}
+                />
+                <YAxis
+                  allowDecimals={false}
+                  tick={{ fontSize: 11, fill: "#63716A" }}
+                  axisLine={{ stroke: "#E1E6DF" }}
+                />
+                <Tooltip />
+                <Area
+                  type="monotone"
+                  dataKey="count"
+                  stroke="#173B32"
+                  fill="#A8B8A7"
+                  fillOpacity={0.35}
+                  strokeWidth={2}
+                />
+              </AreaChart>
+            </ResponsiveContainer>
+          </div>
+        </Card>
+      </div>
+
+      <div className="grid gap-6 lg:grid-cols-2">
+        <Card className="p-6">
+          <h2 className="mb-4 text-sm font-semibold text-[#172923]">
+            Applications by Job
+          </h2>
+          {jobChartData.length === 0 ? (
+            <p className="py-12 text-center text-xs text-[#63716A]">
+              No jobs recorded yet.
+            </p>
+          ) : (
+            <div className="h-60 w-full">
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={jobChartData} layout="vertical" margin={{ left: 16 }}>
+                  <CartesianGrid strokeDasharray="3 3" stroke="#E1E6DF" />
+                  <XAxis
+                    type="number"
+                    allowDecimals={false}
+                    tick={{ fontSize: 11, fill: "#63716A" }}
+                  />
+                  <YAxis
+                    type="category"
+                    dataKey="title"
+                    width={130}
+                    tick={{ fontSize: 11, fill: "#172923" }}
+                  />
+                  <Tooltip />
+                  <Bar
+                    dataKey="applications"
+                    fill="#B79A62"
+                    radius={[0, 6, 6, 0]}
+                  />
+                </BarChart>
+              </ResponsiveContainer>
             </div>
-          ))}
-        </div>
-        <p className="mt-4 text-xs text-[#63716A]">
-          Time-in-stage, time-to-hire, and interactive Recharts cohort views are
-          scheduled for Phase 5.
-        </p>
-      </Card>
+          )}
+        </Card>
+
+        <Card className="space-y-4 p-6">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <Cpu className="h-4 w-4 text-[#173B32]" />
+              <h2 className="text-sm font-semibold text-[#172923]">
+                AI Usage Metering (₹0 Telemetry)
+              </h2>
+            </div>
+            <Badge tone="neutral">{overview.ai_provider_mode}</Badge>
+          </div>
+          <div className="grid grid-cols-3 gap-3 text-center">
+            <div className="rounded-lg bg-[#EAF0E9]/60 p-3">
+              <p className="text-[11px] text-[#63716A]">Total Runs</p>
+              <p className="text-xl font-bold text-[#172923]">
+                {detailed.ai_usage.total_runs}
+              </p>
+            </div>
+            <div className="rounded-lg bg-[#EAF3EE] p-3">
+              <p className="text-[11px] text-[#1F6A4B]">Completed</p>
+              <p className="text-xl font-bold text-[#1F6A4B]">
+                {detailed.ai_usage.completed_runs}
+              </p>
+            </div>
+            <div className="rounded-lg bg-[#FAECEB] p-3">
+              <p className="text-[11px] text-[#A24440]">Failed</p>
+              <p className="text-xl font-bold text-[#A24440]">
+                {detailed.ai_usage.failed_runs}
+              </p>
+            </div>
+          </div>
+          {detailed.ai_usage.by_provider.length === 0 ? (
+            <p className="text-xs text-[#63716A]">
+              No AI runs recorded yet for this organization.
+            </p>
+          ) : (
+            <div className="space-y-2 text-xs">
+              <p className="font-semibold text-[#63716A]">By Provider</p>
+              {detailed.ai_usage.by_provider.map((p) => (
+                <div
+                  key={p.provider}
+                  className="flex items-center justify-between rounded-lg border border-[#E1E6DF] px-3 py-2"
+                >
+                  <span className="font-medium text-[#172923] uppercase">
+                    {p.provider}
+                  </span>
+                  <span className="text-[#63716A]">
+                    {p.runs} run{p.runs === 1 ? "" : "s"} ·{" "}
+                    {p.input_tokens + p.output_tokens} tok
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
+        </Card>
+      </div>
 
       <Card className="space-y-4 p-6">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">

@@ -56,8 +56,10 @@
 | `GET` | `/members` | Bearer | Any | **Phase 1** | List organization members |
 | `GET` | `/members/invitations` | Bearer | owner, admin | **Phase 1** | List pending invitations |
 | `POST` | `/members/invitations` | Bearer | owner, admin | **Phase 1** | Create invitation (returns safe dev invite token once) |
-| `PATCH` | `/members/{member_id}/role` | Bearer | owner, admin | **Phase 1** | Update member role (protects last owner) |
-| `DELETE` | `/members/{member_id}` | Bearer | owner, admin | Planned (R2) | Deactivate member |
+| `PATCH` | `/members/{member_id}/role` | Bearer | owner, admin | **Implemented** | Update member role (protects last owner) |
+| `DELETE` | `/members/{member_id}` | Bearer | owner, admin | **Implemented** | Soft-deactivate member (`is_active=false`; blocks self & last owner) |
+| `POST` | `/members/{member_id}/reactivate` | Bearer | owner, admin | **Implemented** | Reactivate previously deactivated member + audit log |
+| `POST` | `/members/invitations/{invite_id}/revoke` | Bearer | owner, admin | **Implemented** | Revoke pending invitation (`status=revoked`) + audit log |
 
 ### Jobs (`/api/v1/jobs`, `/api/v1/public/jobs`)
 | Method | Path | Auth | Role | Status | Description |
@@ -74,7 +76,8 @@
 ### Candidates (`/api/v1/candidates`)
 | Method | Path | Auth | Role | Status | Description |
 |---|---|---|---|---|---|
-| `GET` | `/candidates` | Bearer | owner, admin, recruiter | **Phase 1** | List org candidates (search name/email/title/location, paginate) |
+| `GET` | `/candidates` | Bearer | owner, admin, recruiter | **Implemented** | List org candidates (`search`, `location`, `min_experience`, `max_experience`, `skill`, `consent_only`, paginate) |
+| `GET` | `/candidates/export` | Bearer | owner, admin | **Implemented** | Privacy-safe CSV export (omits email/phone/resume; formula-injection safe; audit logged) |
 | `POST` | `/candidates` | Bearer | owner, admin, recruiter | **Phase 1** | Create candidate manually (synthetic/recruiter entry) |
 | `GET` | `/candidates/{candidate_id}` | Bearer | owner, admin, recruiter | **Phase 1** | Get candidate profile + applications + activity |
 | `PATCH` | `/candidates/{candidate_id}` | Bearer | owner, admin, recruiter | **Phase 1** | Update candidate details (sets `manually_edited=true`) |
@@ -92,7 +95,15 @@
 ### Analytics (`/api/v1/analytics`)
 | Method | Path | Auth | Role | Status | Description |
 |---|---|---|---|---|---|
-| `GET` | `/analytics/overview` | Bearer | owner, admin, recruiter | **Phase 1** | Org-scoped KPIs, pipeline stage breakdown, jobs summary, recent activity |
+| `GET` | `/analytics/overview` | Bearer | owner, admin, recruiter | **Implemented** | Org-scoped KPIs, pipeline stage breakdown, jobs summary, recent activity |
+| `GET` | `/analytics/detailed` | Bearer | owner, admin, recruiter | **Implemented** | Funnel conversion, time-in-stage, time-to-hire, daily trend (`?days=14`), top jobs & `ai_runs` usage metering |
+
+### Onboarding Records (`/api/v1/onboarding-records`)
+| Method | Path | Auth | Role | Status | Description |
+|---|---|---|---|---|---|
+| `GET` | `/onboarding-records` | Bearer | owner, admin, recruiter | **Implemented** | List org onboarding records with checklist & offer draft |
+| `POST` | `/onboarding-records` | Bearer | owner, admin, recruiter | **Implemented** | Initialize onboarding from a `selected` application (`409` if not selected or duplicate) |
+| `PATCH` | `/onboarding-records/{record_id}` | Bearer | owner, admin, recruiter | **Implemented** | Update joining date, status, checklist items, or internal offer draft |
 
 ### AI Engine (`/api/v1/ai`)
 | Method | Path | Auth | Role | Status | Description |

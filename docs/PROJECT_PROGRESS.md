@@ -1,8 +1,8 @@
 # Project Progress — SmartHire
 
 > **Last Updated:** 2026-12-27
-> **Current Phase:** Phase 4 — Recruitment Automation (Complete & Verified)
-> **Overall Status:** Phases 0–4 complete and verified. `34/34` backend tests, `0` ruff errors, `tsc --noEmit`, and `22/22` Next.js 15.5.31 static routes all pass.
+> **Current Phase:** Phase 5 — Analytics & SaaS Readiness (Complete & Verified)
+> **Overall Status:** Phases 0–5 complete and verified. `37/37` backend tests, `0` ruff errors, `tsc --noEmit`, and `23/23` Next.js 15.5.31 static routes all pass.
 
 ---
 
@@ -92,9 +92,19 @@
   - Added `backend/tests/test_phase4_automation.py` (2 comprehensive tests covering approval gate, edit/re-approve reset, cross-tenant isolation, audit trail, and interview rescheduling).
   - Logged `docs/session-logs/009-phase4-recruitment-automation.md`.
 
+- **Phase 5 — Analytics & SaaS Readiness (2026-12-27):**
+  - Installed `recharts` (`3.11.3`, MIT, `ADR-016`).
+  - Added `GET /api/v1/analytics/detailed` (funnel conversion, avg time-in-stage, time-to-hire, daily applications trend, applications by job, and org-scoped `ai_runs` usage metering — naive/aware UTC normalized for SQLite & PostgreSQL portability).
+  - Upgraded `/dashboard/analytics` with interactive Recharts `BarChart`, `AreaChart`, horizontal job `BarChart`, `ai_runs` usage metering card, and preserved paginated Activity Timeline.
+  - Added `DELETE /api/v1/members/{member_id}` (soft-deactivate protecting self & last owner), `POST /api/v1/members/{member_id}/reactivate`, and `POST /api/v1/members/invitations/{invite_id}/revoke`; upgraded `/dashboard/team` to SmartHire palette with lifecycle controls.
+  - Added advanced candidate filters (`location`, `min_experience`, `max_experience`, `skill`, `consent_only`) and Owner/Admin privacy-safe CSV export (`GET /api/v1/candidates/export`, omits email/phone/resume, neutralizes formula injection, logs `candidates_exported`); upgraded `/dashboard/candidates` to SmartHire palette.
+  - Added `OnboardingStatus`, `OnboardingRecord` ORM model, `phase5.py`, `onboarding_service.py`, `/api/v1/onboarding-records`, and `/dashboard/onboarding` (new `AppShell` nav item).
+  - Added `backend/tests/test_phase5_analytics_saas.py` (3 comprehensive tests covering analytics/AI usage, member/invite lifecycle & CSV export, onboarding CRUD & isolation).
+  - Logged `docs/session-logs/010-phase5-analytics-saas.md`.
+
 ## Currently Being Developed
 
-- None actively executing — Phase 4 complete & verified. Ready to begin **Phase 5: Analytics & SaaS Readiness** (and initial Alembic migration against PostgreSQL 16). See [`CURRENT_TASK.md`](./CURRENT_TASK.md).
+- None actively executing — Phase 5 complete & verified. Ready to begin **Phase 6: Testing, Hardening & Free-Tier Deployment**. See [`CURRENT_TASK.md`](./CURRENT_TASK.md).
 
 ## Pending Tasks
 
@@ -117,16 +127,16 @@
 
 | Check | Command | Result |
 |---|---|---|
-| Backend unit, API, RBAC, tenant isolation, multi-LLM, discovery, embeddings, OAuth, Phase 2, Phase 3 & Phase 4 tests | `backend\.venv\Scripts\pytest.exe backend -v` | **PASS** — 34 passed, 1 warning in 8.82s |
+| Backend unit, API, RBAC, tenant isolation, multi-LLM, discovery, embeddings, OAuth, Phases 2–5 tests | `backend\.venv\Scripts\pytest.exe backend -v` | **PASS** — 37 passed, 1 warning in 11.34s |
 | Python lint & formatting | `backend\.venv\Scripts\ruff.exe check --config backend\pyproject.toml ai_engine backend scripts` | **PASS** — All checks passed (0 errors) |
 | Synthetic DB seed (updated schema) | `backend\.venv\Scripts\python.exe scripts\seed_dev.py` | **PASS** — Seeded `Kaveri Tech Solutions` (3 jobs, 5 candidates, 1 org) |
 | Frontend TypeScript strict check | `pnpm.cmd --dir frontend run typecheck` | **PASS** — 0 errors |
-| Frontend production build | `pnpm.cmd --dir frontend run build` | **PASS** — 22/22 routes built cleanly (Next.js 15.5.31) |
+| Frontend production build | `pnpm.cmd --dir frontend run build` | **PASS** — 23/23 routes built cleanly (Next.js 15.5.31) |
 | Secret & `.env` hygiene scan | PowerShell recursive regex + filename scan | **PASS** — 0 stray `.env` files, 0 secret matches |
 
 ## Next Implementation Milestone
 
-Start **Phase 5: Analytics & SaaS Readiness** (Recharts funnel & time-in-stage charts, member deactivation & invite acceptance UX, advanced filtering & privacy-safe CSV export, `ai_runs` usage dashboard, onboarding module) plus initial Alembic migration against PostgreSQL 16.
+Start **Phase 6: Testing, Hardening & Free-Tier Deployment** — initial Alembic migration + live PostgreSQL 16 verification via Docker Compose, Playwright E2E smoke tests, `HttpOnly` cookie session hardening/rate limiting, security & dependency audit, and ₹0 hosting evaluation.
 
 ## Recently Modified Files
 
