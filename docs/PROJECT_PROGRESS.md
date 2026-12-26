@@ -49,13 +49,17 @@
   - Applied exact official palette across `tailwind.config.ts`, `globals.css`, `layout.tsx`, `BrandLogo`, `primitives.tsx` (status badges always paired with text labels — never color alone), Deep Evergreen sidebar `AppShell`, landing page (`/`), auth/onboarding, `/jobs`, `/privacy`, and `/terms`.
   - Updated `backend/app/core/config.py` (`app_name="SmartHire"`), `.env.example`, `PROJECT_CONTEXT.md` (Section 19), `docs/DESIGN_SYSTEM.md`, `docs/agents/UI_UX_AGENT.md`, and `docs/DECISIONS.md` (`ADR-013`).
 
+- **Pre-Phase 2 Hygiene (2026-12-27):**
+  - Upgraded `next` from `15.5.0` → `15.5.31` (cleared `CVE-2025-66478` deprecation notice).
+  - Verified zero `.env` files / secret patterns, all 18 backend tests, ruff, frontend typecheck, and 21/21 static route build.
+  - Confirmed baseline commit `d437472` on `master`; committed hygiene changes (`next@15.5.31` + memory logs including `docs/session-logs/003-pre-phase2-hygiene.md`).
+
 ## Currently Being Developed
 
-- None actively executing — awaiting confirmation to run pre-Phase 2 hygiene (`next` patch + initial commit) or start **Phase 2: Resume Intelligence**. See [`CURRENT_TASK.md`](./CURRENT_TASK.md).
+- None actively executing — pre-Phase 2 hygiene complete. Ready to begin **Phase 2: Resume Intelligence**. See [`CURRENT_TASK.md`](./CURRENT_TASK.md).
 
 ## Pending Tasks
 
-- **Immediate hygiene:** Upgrade `next` from `15.5.0` to the latest patched `15.5.x` (or evaluate `16.x` compatibility) to clear the CVE-2025-66478 deprecation warning reported by pnpm.
 - **Database verification:** Generate initial Alembic migration (`alembic revision --autogenerate`) and verify against live PostgreSQL 16 via Docker Compose (`docker compose up -d postgres`).
 - **Phase 2 (Resume Intelligence):** PDF/DOCX upload & safe validation, local text extraction (`pypdf` / `python-docx`), live free-tier LLM adapters (`gemini`, `groq`, `nvidia`), LangGraph resume parsing, explainable job-relevance matching, public apply form with consent capture.
 - **Phase 3 (AI Recruitment):** Interview question generation & rubrics, candidate comparison, AI recruiter assistant with read-only tools first & human confirmation, AI analytics narrative reports.
@@ -65,7 +69,6 @@
 
 ## Known Issues / Environment Notes
 
-- `pnpm` warned that `next@15.5.0` is still affected by CVE-2025-66478; upgrade before any public exposure.
 - `email-validator` enforces RFC 6761 and rejects `.local` / `.invalid` synthetic domains; all tests and `scripts/seed_dev.py` use RFC 2606 `example.com` addresses instead.
 - `fastapi.testclient` emits a `StarletteDeprecationWarning` regarding `httpx` vs `httpx2` (non-blocking, tests pass).
 - No local `psql` CLI installed; Docker Desktop (`29.6.2`) is installed for PostgreSQL 16. Local smoke runs default to SQLite when `DATABASE_URL` is omitted.
@@ -76,16 +79,16 @@
 
 | Check | Command | Result |
 |---|---|---|
-| Backend unit, API, RBAC, tenant isolation, multi-LLM & OAuth tests | `backend\.venv\Scripts\pytest.exe backend -v` | **PASS** — 18 passed, 1 warning in 5.72s |
+| Backend unit, API, RBAC, tenant isolation, multi-LLM & OAuth tests | `backend\.venv\Scripts\pytest.exe backend -v` | **PASS** — 18 passed, 1 warning in 6.86s |
 | Python lint & formatting | `backend\.venv\Scripts\ruff.exe check --config backend\pyproject.toml ai_engine backend scripts` | **PASS** — All checks passed (0 errors) |
 | Synthetic DB seed (updated schema) | `backend\.venv\Scripts\python.exe scripts\seed_dev.py` | **PASS** — Seeded `Kaveri Tech Solutions` (3 jobs, 5 candidates, 1 org) |
 | Frontend TypeScript strict check | `pnpm.cmd --dir frontend run typecheck` | **PASS** — 0 errors |
-| Frontend production build | `pnpm.cmd --dir frontend run build` | **PASS** — 21/21 routes built cleanly (Next.js 15.5.0) |
+| Frontend production build | `pnpm.cmd --dir frontend run build` | **PASS** — 21/21 routes built cleanly (Next.js 15.5.31) |
+| Secret & `.env` hygiene scan | PowerShell recursive regex + filename scan | **PASS** — 0 stray `.env` files, 0 secret matches |
 
 ## Next Implementation Milestone
 
-1. Upgrade `next` to patched `15.5.x` release and verify build still passes.
-2. Start **Phase 2: Resume Intelligence** — storage abstraction, secure PDF/DOCX validation, local text extraction, DB migration for resume/matching tables, live free-tier provider adapters (`gemini`, `groq`, `nvidia`), LangGraph parsing & explainable matching.
+Start **Phase 2: Resume Intelligence** — storage abstraction, secure PDF/DOCX validation, local text extraction, DB migration for resume/matching tables, LangGraph parsing & explainable matching via `create_ai_router()`, public job apply form with consent, and `/dashboard/resumes` UI.
 
 ## Recently Modified Files
 

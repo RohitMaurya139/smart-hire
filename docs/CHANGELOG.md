@@ -16,6 +16,10 @@ All notable verified changes to SmartHire are documented chronologically.
 - **SmartHire Brand Identity (`ADR-013`):** 7 geometric **SH monogram** vector SVGs under `frontend/public/brand/` and official Forest Green (`#173B32`), Deep Evergreen (`#102B25`), Warm Ivory (`#F5F1E8`), Sage (`#A8B8A7`), and restrained Antique Brass (`#B79A62`) palette tokens.
 - **Synthetic Seed & Automated Tests:** `scripts/seed_dev.py` (strictly synthetic Indian SMB data) and 18 passing backend tests covering auth, cross-tenant isolation, RBAC, jobs/candidates/pipeline/analytics, multi-LLM routing/retry/fallback, and Google OAuth/onboarding.
 
+### Fixed / Security Hygiene
+- Upgraded `frontend` `next` from `15.5.0` → **`15.5.31`** to clear the `CVE-2025-66478` deprecation notice; re-verified 21/21 static route production build and all 18 backend tests.
+- Completed secret/env scan (zero leaked keys or `.env` files); baseline commit `d437472` already present on `master`.
+
 ### Changed
 - Synchronized all 9 permanent memory files (`PROJECT_CONTEXT.md`, `GEMINI.md`, `AGENTS.md`, `docs/{PROJECT_PROGRESS,CURRENT_TASK,DEVELOPMENT_ROADMAP,DECISIONS,CHANGELOG}.md`, `docs/session-logs/002-memory-system-hardening.md`) for full Antigravity & OpenCode compatibility; added explicit phase dependencies to roadmap.
 - Transitioned official user-facing product name from working title "HireFlow AI" to **SmartHire** (*"Hire Smarter. Grow Faster."*) per `ADR-013`; preserved existing repository directory (`hireflow-ai/`) and historical docs.
