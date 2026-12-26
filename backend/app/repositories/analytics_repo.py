@@ -1,6 +1,10 @@
 from __future__ import annotations
 
-from app.models.entities import Application, Candidate, Job
+from collections import defaultdict
+from datetime import timedelta
+
+from app.db.base import utc_now
+from app.models.entities import AIRun, Application, Candidate, Job
 from app.models.enums import ApplicationStage, JobStatus
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
@@ -87,3 +91,28 @@ class AnalyticsRepository:
             .limit(limit)
         ).all()
         return [(r[0], r[1], r[2], r[3], r[4]) for r in rows]
+
+    def get_applications_for_metrics(self, org_id: str) -> list[Application]:
+        return list(
+            self.db.scalars(
+                select(Application).where(Application.organization_id == org_id)
+            ).all()
+        )
+
+    def get_daily_application_counts(self, org_id: str, days: int = 14) -> list[tuple[str, int]]:
+        today = utc_now().date()
+        start_date = today - timedelta(days=days - 1)
+        apps = self.get_applications_for_metrics(org_id)
+        buckets: dict[str, int] = defaultdict(int)
+        for app in apps:
+            if app.created_at:
+                d = app.created_at.date()
+                if start_date <= d <= today:
+                    buckets[d.isoformat()] += 1
+        return [
+            ((start_date + timedelta(days=i)).isoformat(), buckets.get((start_date + timedelta(days=i)).isoformat(), 0))
+            for i in range(days)
+        ]
+
+    def get_ai_runs_for_org(self, org_id: str) -> list[AIRun]:
+        return list(self.db.scalars(select(AIRun).where(AIRun.organization_id == org_id)).all())
