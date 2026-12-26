@@ -9,15 +9,32 @@ from sqlalchemy.orm import Session
 from ai_engine import (
     AIExecutionRecord,
     AIRouterConfig,
+    AITask,
+    BaseEmbeddingProvider,
+    EmbeddingProviderHealth,
     LLMRouter,
+    ModelDiscoveryResult,
+    ModelDiscoveryService,
     ProviderConfig,
     TaskRoute,
+    get_embedding_provider,
+    get_llm_provider,
 )
+
+_discovery_service = ModelDiscoveryService(cache_ttl_seconds=3600)
+
+
+def get_model_discovery_service(settings: Settings | None = None) -> ModelDiscoveryService:
+    cfg = settings or get_settings()
+    _discovery_service.cache_ttl_seconds = max(1, cfg.ai_model_discovery_cache_ttl_seconds)
+    return _discovery_service
 
 
 def build_router_config(settings: Settings | None = None) -> AIRouterConfig:
     cfg = settings or get_settings()
     task_routes: dict[str, TaskRoute] = {}
+
+    # 1. Load optional JSON task routes first
     for task_name, spec in cfg.parsed_ai_task_routes.items():
         if not isinstance(spec, dict) or "provider" not in spec:
             continue
@@ -30,6 +47,37 @@ def build_router_config(settings: Settings | None = None) -> AIRouterConfig:
             model=model_val,
             temperature=temp_val,
         )
+
+    # 2. Apply explicit per-task env var overrides (highest precedence)
+    explicit_pairs = [
+        (
+            AITask.RESUME_EXTRACTION.value,
+            cfg.ai_resume_extraction_provider,
+            cfg.ai_resume_extraction_model,
+        ),
+        (AITask.JOB_ANALYSIS.value, cfg.ai_job_analysis_provider, cfg.ai_job_analysis_model),
+        (AITask.MATCHING_EXPLANATION.value, cfg.ai_matching_provider, cfg.ai_matching_model),
+        (AITask.INTERVIEW_PREPARATION.value, cfg.ai_interview_provider, cfg.ai_interview_model),
+        (
+            AITask.COMMUNICATION_DRAFT.value,
+            cfg.ai_communication_provider,
+            cfg.ai_communication_model,
+        ),
+        (AITask.RECRUITER_ASSISTANT.value, cfg.ai_assistant_provider, cfg.ai_assistant_model),
+        (AITask.ANALYTICS_REPORT.value, cfg.ai_analytics_provider, cfg.ai_analytics_model),
+    ]
+    for task_key, prov_override, model_override in explicit_pairs:
+        prov = prov_override.strip().lower()
+        mod = model_override.strip() or None
+        if prov:
+            task_routes[task_key] = TaskRoute(provider=prov, model=mod)
+        elif mod:
+            base_prov = (
+                task_routes[task_key].provider
+                if task_key in task_routes
+                else (cfg.ai_provider.strip().lower() or "mock")
+            )
+            task_routes[task_key] = TaskRoute(provider=base_prov, model=mod)
 
     providers = {
         "mock": ProviderConfig(
@@ -71,6 +119,29 @@ def build_router_config(settings: Settings | None = None) -> AIRouterConfig:
         max_retry_wait_seconds=cfg.ai_max_retry_wait_seconds,
         task_routes=task_routes,
         providers=providers,
+    )
+
+
+def discover_provider_models(
+    provider_name: str,
+    *,
+    force_refresh: bool = False,
+    settings: Settings | None = None,
+) -> ModelDiscoveryResult:
+    cfg = settings or get_settings()
+    router_cfg = build_router_config(cfg)
+    prov_cfg = router_cfg.get_provider_config(provider_name)
+    provider = get_llm_provider(
+        prov_cfg.name,
+        model=prov_cfg.default_model or None,
+        api_key=prov_cfg.api_key or None,
+        base_url=prov_cfg.base_url or None,
+        timeout_seconds=router_cfg.request_timeout_seconds,
+    )
+    return get_model_discovery_service(cfg).discover(
+        provider,
+        configured_model=prov_cfg.default_model or None,
+        force_refresh=force_refresh,
     )
 
 
@@ -124,6 +195,48 @@ def create_ai_router(
         router_config,
         execution_logger=_persist_run if (db is not None and organization_id) else None,
     )
+
+
+def create_embedding_provider(settings: Settings | None = None) -> BaseEmbeddingProvider:
+    cfg = settings or get_settings()
+    name = cfg.ai_embedding_provider.strip().lower() or "mock"
+    if name == "gemini":
+        return get_embedding_provider(
+            "gemini",
+            api_key=cfg.gemini_api_key,
+            model=cfg.gemini_embedding_model,
+            base_url=cfg.gemini_base_url,
+            timeout_seconds=cfg.ai_request_timeout_seconds,
+        )
+    if name == "nvidia":
+        return get_embedding_provider(
+            "nvidia",
+            api_key=cfg.nvidia_api_key,
+            model=cfg.nvidia_embedding_model,
+            base_url=cfg.nvidia_base_url,
+            timeout_seconds=cfg.ai_request_timeout_seconds,
+        )
+    return get_embedding_provider("mock")
+
+
+def list_embedding_statuses(settings: Settings | None = None) -> list[EmbeddingProviderHealth]:
+    cfg = settings or get_settings()
+    providers = [
+        get_embedding_provider("mock"),
+        get_embedding_provider(
+            "gemini",
+            api_key=cfg.gemini_api_key,
+            model=cfg.gemini_embedding_model,
+            base_url=cfg.gemini_base_url,
+        ),
+        get_embedding_provider(
+            "nvidia",
+            api_key=cfg.nvidia_api_key,
+            model=cfg.nvidia_embedding_model,
+            base_url=cfg.nvidia_base_url,
+        ),
+    ]
+    return [p.health_check() for p in providers]
 
 
 def list_ai_runs_for_org(

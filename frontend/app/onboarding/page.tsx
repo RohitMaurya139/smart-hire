@@ -115,7 +115,7 @@ export default function OnboardingPage() {
       <div className="w-full max-w-lg space-y-6">
         <div className="text-center">
           <div className="inline-flex">
-            <BrandLogo />
+            <BrandLogo variant="lockup" size="lg" />
           </div>
           <h1 className="mt-5 text-2xl font-semibold tracking-tight text-ink-900">
             Welcome, {user.full_name.split(" ")[0]}

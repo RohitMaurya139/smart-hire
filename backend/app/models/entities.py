@@ -320,3 +320,239 @@ class AIRun(Base, UUIDPrimaryKeyMixin):
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=utc_now, nullable=False
     )
+
+
+class ResumeFile(Base, UUIDPrimaryKeyMixin):
+    __tablename__ = "resume_files"
+    __table_args__ = (
+        Index("ix_resume_files_org_candidate", "organization_id", "candidate_id"),
+        Index("ix_resume_files_org_status", "organization_id", "processing_status"),
+    )
+
+    organization_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("organizations.id", ondelete="CASCADE"), index=True, nullable=False
+    )
+    candidate_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("candidates.id", ondelete="CASCADE"), index=True, nullable=False
+    )
+    uploaded_by_id: Mapped[str | None] = mapped_column(
+        String(36), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
+    )
+    storage_key: Mapped[str] = mapped_column(String(255), unique=True, nullable=False)
+    original_filename: Mapped[str] = mapped_column(String(255), nullable=False)
+    mime_type: Mapped[str] = mapped_column(String(120), nullable=False)
+    file_size_bytes: Mapped[int] = mapped_column(Integer, nullable=False)
+    sha256_hash: Mapped[str] = mapped_column(String(64), nullable=False)
+    extracted_text: Mapped[str | None] = mapped_column(Text, nullable=True)
+    processing_status: Mapped[str] = mapped_column(String(32), default="uploaded", nullable=False)
+    processing_error: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    parser_metadata: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict, nullable=False)
+    processed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utc_now, nullable=False
+    )
+
+
+class CandidateSkill(Base, UUIDPrimaryKeyMixin):
+    __tablename__ = "candidate_skills"
+    __table_args__ = (Index("ix_cand_skills_org_cand", "organization_id", "candidate_id"),)
+
+    organization_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("organizations.id", ondelete="CASCADE"), index=True, nullable=False
+    )
+    candidate_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("candidates.id", ondelete="CASCADE"), index=True, nullable=False
+    )
+    skill_name: Mapped[str] = mapped_column(String(140), nullable=False)
+    proficiency: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    source_origin: Mapped[str] = mapped_column(String(32), default="ai_extracted", nullable=False)
+    evidence_excerpt: Mapped[str | None] = mapped_column(Text, nullable=True)
+    confidence: Mapped[float | None] = mapped_column(Float, nullable=True)
+
+
+class CandidateExperience(Base, UUIDPrimaryKeyMixin):
+    __tablename__ = "candidate_experiences"
+    __table_args__ = (Index("ix_cand_exp_org_cand", "organization_id", "candidate_id"),)
+
+    organization_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("organizations.id", ondelete="CASCADE"), index=True, nullable=False
+    )
+    candidate_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("candidates.id", ondelete="CASCADE"), index=True, nullable=False
+    )
+    company: Mapped[str] = mapped_column(String(180), nullable=False)
+    title: Mapped[str] = mapped_column(String(180), nullable=False)
+    start_date: Mapped[str | None] = mapped_column(String(40), nullable=True)
+    end_date: Mapped[str | None] = mapped_column(String(40), nullable=True)
+    is_current: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    description: Mapped[str | None] = mapped_column(Text, nullable=True)
+    source_origin: Mapped[str] = mapped_column(String(32), default="ai_extracted", nullable=False)
+    evidence_excerpt: Mapped[str | None] = mapped_column(Text, nullable=True)
+
+
+class CandidateEducation(Base, UUIDPrimaryKeyMixin):
+    __tablename__ = "candidate_education"
+    __table_args__ = (Index("ix_cand_edu_org_cand", "organization_id", "candidate_id"),)
+
+    organization_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("organizations.id", ondelete="CASCADE"), index=True, nullable=False
+    )
+    candidate_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("candidates.id", ondelete="CASCADE"), index=True, nullable=False
+    )
+    institution: Mapped[str] = mapped_column(String(200), nullable=False)
+    degree: Mapped[str | None] = mapped_column(String(140), nullable=True)
+    field_of_study: Mapped[str | None] = mapped_column(String(140), nullable=True)
+    graduation_year: Mapped[str | None] = mapped_column(String(20), nullable=True)
+    source_origin: Mapped[str] = mapped_column(String(32), default="ai_extracted", nullable=False)
+    evidence_excerpt: Mapped[str | None] = mapped_column(Text, nullable=True)
+
+
+class MatchingRun(Base, UUIDPrimaryKeyMixin):
+    __tablename__ = "matching_runs"
+    __table_args__ = (
+        Index("ix_matching_runs_org_app", "organization_id", "application_id", "created_at"),
+    )
+
+    organization_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("organizations.id", ondelete="CASCADE"), index=True, nullable=False
+    )
+    application_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("applications.id", ondelete="CASCADE"), index=True, nullable=False
+    )
+    job_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("jobs.id", ondelete="CASCADE"), index=True, nullable=False
+    )
+    candidate_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("candidates.id", ondelete="CASCADE"), index=True, nullable=False
+    )
+    ai_provider: Mapped[str] = mapped_column(String(40), default="mock", nullable=False)
+    ai_model: Mapped[str] = mapped_column(String(120), default="", nullable=False)
+    status: Mapped[str] = mapped_column(String(32), default="completed", nullable=False)
+    coverage_percent: Mapped[float] = mapped_column(Float, default=0.0, nullable=False)
+    criteria_snapshot: Mapped[list[dict[str, Any]]] = mapped_column(
+        JSON, default=list, nullable=False
+    )
+    summary: Mapped[str] = mapped_column(Text, default="", nullable=False)
+    uncertainty_notes: Mapped[str] = mapped_column(Text, default="", nullable=False)
+    prompt_version: Mapped[str] = mapped_column(String(40), default="v1", nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utc_now, nullable=False
+    )
+
+    evidence_items: Mapped[list[MatchingEvidence]] = relationship(
+        back_populates="matching_run",
+        cascade="all, delete-orphan",
+    )
+
+
+class MatchingEvidence(Base, UUIDPrimaryKeyMixin):
+    __tablename__ = "matching_evidence"
+    __table_args__ = (Index("ix_matching_ev_run", "organization_id", "matching_run_id"),)
+
+    organization_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("organizations.id", ondelete="CASCADE"), index=True, nullable=False
+    )
+    matching_run_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("matching_runs.id", ondelete="CASCADE"), index=True, nullable=False
+    )
+    job_requirement_id: Mapped[str | None] = mapped_column(
+        String(36), ForeignKey("job_requirements.id", ondelete="SET NULL"), nullable=True
+    )
+    requirement_label: Mapped[str] = mapped_column(String(180), nullable=False)
+    importance: Mapped[str] = mapped_column(String(32), default="required", nullable=False)
+    weight: Mapped[int] = mapped_column(Integer, default=5, nullable=False)
+    evidence_status: Mapped[str] = mapped_column(String(32), default="not_found", nullable=False)
+    evidence_excerpt: Mapped[str | None] = mapped_column(Text, nullable=True)
+    source_reference: Mapped[str | None] = mapped_column(String(120), nullable=True)
+    confidence: Mapped[float | None] = mapped_column(Float, nullable=True)
+    explanation: Mapped[str] = mapped_column(Text, default="", nullable=False)
+
+    matching_run: Mapped[MatchingRun] = relationship(back_populates="evidence_items")
+
+
+class Interview(Base, UUIDPrimaryKeyMixin, TimestampMixin):
+    __tablename__ = "interviews"
+    __table_args__ = (
+        Index("ix_interviews_org_app", "organization_id", "application_id"),
+        Index("ix_interviews_org_status", "organization_id", "status"),
+    )
+
+    organization_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("organizations.id", ondelete="CASCADE"), index=True, nullable=False
+    )
+    application_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("applications.id", ondelete="CASCADE"), index=True, nullable=False
+    )
+    interviewer_id: Mapped[str | None] = mapped_column(
+        String(36), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
+    )
+    round_name: Mapped[str] = mapped_column(
+        String(120), default="Technical Round 1", nullable=False
+    )
+    interview_type: Mapped[str] = mapped_column(String(40), default="technical", nullable=False)
+    scheduled_start: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    duration_minutes: Mapped[int] = mapped_column(Integer, default=45, nullable=False)
+    timezone: Mapped[str] = mapped_column(String(64), default="Asia/Kolkata", nullable=False)
+    meeting_location: Mapped[str | None] = mapped_column(String(240), nullable=True)
+    status: Mapped[str] = mapped_column(String(32), default="scheduled", nullable=False)
+    invitation_draft: Mapped[str | None] = mapped_column(Text, nullable=True)
+
+    questions: Mapped[list[InterviewQuestion]] = relationship(
+        back_populates="interview",
+        cascade="all, delete-orphan",
+        order_by="InterviewQuestion.sort_order",
+    )
+    feedback_entries: Mapped[list[InterviewFeedback]] = relationship(
+        back_populates="interview",
+        cascade="all, delete-orphan",
+    )
+
+
+class InterviewQuestion(Base, UUIDPrimaryKeyMixin):
+    __tablename__ = "interview_questions"
+    __table_args__ = (Index("ix_int_q_org_int", "organization_id", "interview_id"),)
+
+    organization_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("organizations.id", ondelete="CASCADE"), index=True, nullable=False
+    )
+    interview_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("interviews.id", ondelete="CASCADE"), index=True, nullable=False
+    )
+    category: Mapped[str] = mapped_column(String(32), default="technical", nullable=False)
+    difficulty: Mapped[str] = mapped_column(String(32), default="medium", nullable=False)
+    question_text: Mapped[str] = mapped_column(Text, nullable=False)
+    expected_concepts: Mapped[str] = mapped_column(Text, default="", nullable=False)
+    rubric_guidance: Mapped[str] = mapped_column(Text, default="", nullable=False)
+    source_origin: Mapped[str] = mapped_column(String(32), default="ai_draft", nullable=False)
+    is_approved: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    sort_order: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+
+    interview: Mapped[Interview] = relationship(back_populates="questions")
+
+
+class InterviewFeedback(Base, UUIDPrimaryKeyMixin):
+    """Human interviewer evaluation — strictly separate from AI-generated drafts."""
+
+    __tablename__ = "interview_feedback"
+    __table_args__ = (Index("ix_int_fb_org_int", "organization_id", "interview_id"),)
+
+    organization_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("organizations.id", ondelete="CASCADE"), index=True, nullable=False
+    )
+    interview_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("interviews.id", ondelete="CASCADE"), index=True, nullable=False
+    )
+    reviewer_id: Mapped[str | None] = mapped_column(
+        String(36), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
+    )
+    rubric_scores: Mapped[dict[str, int]] = mapped_column(JSON, default=dict, nullable=False)
+    strengths: Mapped[str] = mapped_column(Text, default="", nullable=False)
+    concerns: Mapped[str] = mapped_column(Text, default="", nullable=False)
+    recommendation: Mapped[str] = mapped_column(String(40), default="discuss", nullable=False)
+    raw_notes: Mapped[str] = mapped_column(Text, default="", nullable=False)
+    submitted_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utc_now, nullable=False
+    )
+
+    interview: Mapped[Interview] = relationship(back_populates="feedback_entries")

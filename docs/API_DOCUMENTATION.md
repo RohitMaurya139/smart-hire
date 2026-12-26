@@ -98,7 +98,35 @@
 | Method | Path | Auth | Role | Status | Description |
 |---|---|---|---|---|---|
 | `GET` | `/ai/providers` | Bearer | owner, admin, recruiter | **Implemented** | Registered provider readiness, free-tier notes, privacy warnings, and task routing map (never leaks API keys) |
+| `GET` | `/ai/providers/{provider_name}/models` | Bearer | owner, admin, recruiter | **Implemented** | TTL-cached dynamic model discovery & configured model validation (`?refresh=false`, metadata only) |
+| `GET` | `/ai/embeddings` | Bearer | owner, admin, recruiter | **Implemented** | Embedding provider readiness (`mock`, `gemini-embedding-001`, `nvidia/nemotron-3.5-embed-8b`; never leaks keys) |
 | `GET` | `/ai/runs` | Bearer | owner, admin, recruiter | **Implemented** | Paginated, tenant-scoped `ai_runs` execution metadata log |
+
+### Resumes, Matching & Public Apply (`/api/v1/resumes`, `/api/v1/matching`, `/api/v1/public/jobs/{id}/apply`)
+| Method | Path | Auth | Role | Status | Description |
+|---|---|---|---|---|---|
+| `GET` | `/resumes` | Bearer | owner, admin, recruiter | **Implemented** | List org resumes (`?candidate_id=`) |
+| `POST` | `/resumes/upload` | Bearer | owner, admin, recruiter | **Implemented** | Safe PDF/DOCX multipart upload, magic-byte validation, text extraction, optional auto-parse |
+| `GET` | `/resumes/{resume_id}` | Bearer | owner, admin, recruiter | **Implemented** | Parsed profile, provenance skills/experience/education, raw extracted text, AI snapshot |
+| `POST` | `/resumes/{resume_id}/parse` | Bearer | owner, admin, recruiter | **Implemented** | Re-run structured parsing via centralized `LLMRouter` |
+| `DELETE` | `/resumes/{resume_id}` | Bearer | owner, admin | **Implemented** | Delete disk blob and resume record + audit event |
+| `POST` | `/matching/applications/{application_id}/run` | Bearer | owner, admin, recruiter | **Implemented** | Run explainable requirement matching & deterministic coverage calculation |
+| `GET` | `/matching/applications/{application_id}` | Bearer | owner, admin, recruiter | **Implemented** | List matching runs and requirement evidence items |
+| `POST` | `/public/jobs/{job_id}/apply` | Public | — | **Implemented** | Public application with required `consent_given=true` and resume PDF/DOCX upload |
+
+### Interviews & AI Assistant (`/api/v1/interviews`, `/api/v1/assistant`)
+| Method | Path | Auth | Role | Status | Description |
+|---|---|---|---|---|---|
+| `GET` | `/interviews` | Bearer | Any | **Implemented** | List org interviews with questions & human feedback |
+| `POST` | `/interviews` | Bearer | owner, admin, recruiter | **Implemented** | Schedule interview round with timezone & editable invite draft |
+| `GET` | `/interviews/{interview_id}` | Bearer | Any | **Implemented** | Get single interview, draft questions, and feedback |
+| `PATCH` | `/interviews/{interview_id}/status` | Bearer | owner, admin, recruiter | **Implemented** | Transition status (`scheduled`, `completed`, `cancelled`, `rescheduled`) |
+| `POST` | `/interviews/{interview_id}/generate-questions` | Bearer | owner, admin, recruiter | **Implemented** | Draft technical/behavioral/HR questions grounded in evidence gaps (`is_approved=false`) |
+| `PATCH` | `/interviews/{interview_id}/questions/{question_id}` | Bearer | owner, admin, recruiter | **Implemented** | Edit or approve a draft question |
+| `POST` | `/interviews/{interview_id}/feedback` | Bearer | Any | **Implemented** | Submit human interviewer feedback (separate from AI drafts) |
+| `POST` | `/assistant/chat` | Bearer | owner, admin, recruiter | **Implemented** | Read-only tenant-scoped assistant; enforces human confirmation on write intents |
+| `POST` | `/assistant/draft-job` | Bearer | owner, admin, recruiter | **Implemented** | Draft inclusive JD + structured requirements (never auto-published) |
+| `GET` | `/assistant/compare?job_id=...` | Bearer | owner, admin, recruiter | **Implemented** | Side-by-side candidate evidence comparison matrix |
 
 ### Audit (`/api/v1/audit`)
 | Method | Path | Auth | Role | Status | Description |

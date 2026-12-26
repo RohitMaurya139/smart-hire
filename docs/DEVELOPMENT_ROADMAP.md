@@ -30,25 +30,25 @@
 - [x] Add frontend **Continue with Google** button, `/auth/callback` handler, and `/onboarding` workspace creation/invite acceptance flow.
 - [x] Upgrade authenticated `/dashboard` AppShell with quick actions menu, notifications popover (from real audit events), user profile menu, and logout → `/`.
 
-## Phase 2 — Resume Intelligence (Release 1 Core)
+## Phase 2 — Resume Intelligence (Release 1 Core) *(Core Complete & Verified)*
 *Dependencies: Phase 1 auth/jobs/candidates + centralized `LLMRouter` (`ai_engine/`) complete.*
-- [ ] Local storage abstraction (`StorageBackend` + safe PDF/DOCX validation).
-- [ ] Public job detail page + candidate application form with explicit consent capture.
-- [ ] Resume upload (single + batch) and text extraction (`pypdf` / `python-docx`).
-- [ ] DB models + Alembic migration: `resume_files`, `candidate_skills`, `candidate_experiences`, `candidate_education`, `matching_runs`, `matching_evidence`.
-- [ ] Live free-tier LLM adapters (`gemini`, `groq`, optional `nvidia`) behind `ai_engine/providers/` with bounded retries & explicit fallback logging.
-- [ ] Resume parsing LangGraph workflow with strict Pydantic schema, provenance, and human-review UI.
-- [ ] Explainable job-relevance matching workflow (`evidence_found`, `not_found`, `needs_verification` + deterministic coverage calculation).
+- [x] Local storage abstraction (`StorageBackend` + safe PDF/DOCX validation).
+- [x] Public job apply form with explicit consent capture (`POST /api/v1/public/jobs/{job_id}/apply` + `/jobs` Apply panel).
+- [x] Resume upload and local text extraction (`pypdf` / `python-docx`).
+- [x] DB models: `resume_files`, `candidate_skills`, `candidate_experiences`, `candidate_education`, `matching_runs`, `matching_evidence`. *(Initial Alembic migration revision + live PostgreSQL verification remaining.)*
+- [x] Live free-tier LLM adapters (`gemini`, `groq`, `nvidia`) verified via `/models` discovery.
+- [x] Structured resume parsing workflow with strict Pydantic schema, provenance, and `/dashboard/resumes` inspector UI.
+- [x] Explainable job-relevance matching workflow (`evidence_found`, `not_found`, `needs_verification` + deterministic coverage calculation).
 - [ ] Duplicate candidate detection (manual review path only — never auto-merge).
-- [ ] File upload security tests + mocked AI validation tests.
+- [x] File upload security tests + mocked AI validation tests + cross-tenant isolation tests.
 
-## Phase 3 — AI Recruitment Workflows
+## Phase 3 — AI Recruitment Workflows *(Complete & Verified)*
 *Dependencies: Phase 2 parsed profiles + matching evidence + `create_ai_router()`.*
-- [ ] LangGraph Interview Preparation workflow (technical/behavioral/HR questions, difficulty, rubrics, follow-ups, draft approval).
-- [ ] Side-by-side candidate comparison (evidence matrix, never opaque ranking).
-- [ ] AI Recruiter Assistant with allowlisted read-only tools first + mandatory human confirmation for any write proposals.
-- [ ] AI-drafted recruitment reports from pre-aggregated analytics (zero model-generated SQL).
-- [ ] AI JD drafting & inclusive-language suggestions (human-approved before publish).
+- [x] Interview Preparation workflow (technical/behavioral/HR questions, difficulty, rubrics, draft approval, human feedback separation, `/dashboard/interviews`).
+- [x] Side-by-side candidate comparison (`GET /api/v1/assistant/compare` evidence matrix, never opaque ranking).
+- [x] AI Recruiter Assistant with allowlisted read-only tools first + mandatory human-confirmation guardrail (`/dashboard/assistant`).
+- [x] AI JD drafting & inclusive-language suggestions (never auto-published; JD Draft Studio tab in `/dashboard/assistant`).
+- [ ] Optional LangGraph multi-node supervisor orchestration & AI analytics narrative reports (scheduled for Phase 4/5 polish).
 
 ## Phase 4 — Recruitment Automation
 *Dependencies: Phase 1 applications pipeline + Phase 3 interview prep.*

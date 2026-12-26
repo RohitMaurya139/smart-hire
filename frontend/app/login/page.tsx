@@ -61,7 +61,7 @@ function LoginForm() {
       <div className="w-full max-w-md space-y-6">
         <div className="text-center">
           <Link href="/" className="inline-flex">
-            <BrandLogo />
+            <BrandLogo variant="lockup" size="lg" />
           </Link>
           <h1 className="mt-5 text-2xl font-semibold tracking-tight text-ink-900">
             Sign in to SmartHire

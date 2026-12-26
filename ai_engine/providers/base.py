@@ -48,6 +48,23 @@ class AIConfigurationError(AIProviderError):
         )
 
 
+class AIInvalidModelError(AIConfigurationError):
+    """Configured model ID is invalid or unavailable for the account.
+
+    Never automatically substitutes a different model.
+    """
+
+    def __init__(
+        self,
+        message: str,
+        *,
+        provider: str = "unknown",
+        model: str = "",
+    ) -> None:
+        super().__init__(message, provider=provider, model=model)
+        self.fallback_eligible = False
+
+
 class AIRateLimitError(AIProviderError):
     """Transient HTTP 429 rate limit; retryable within budget and fallback-eligible."""
 
@@ -231,3 +248,5 @@ class BaseLLMProvider(Protocol):
     def get_metadata(self) -> ProviderMetadata: ...
 
     def health_check(self) -> ProviderHealth: ...
+
+    def list_models(self) -> list[str]: ...

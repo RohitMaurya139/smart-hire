@@ -10,6 +10,7 @@ from pydantic import BaseModel, ValidationError
 
 from ai_engine.providers.base import (
     AIConfigurationError,
+    AIInvalidModelError,
     AIInvalidOutputError,
     AIProviderError,
     AIProviderUnavailableError,
@@ -76,6 +77,13 @@ def classify_http_error(
     if status in (401, 403):
         return AIConfigurationError(
             f"{provider} rejected credentials (HTTP {status}). Verify API key configuration.",
+            provider=provider,
+            model=model,
+        )
+    if status == 404 or "model_not_found" in lower or "does not exist" in lower:
+        return AIInvalidModelError(
+            f"{provider} model '{model}' was not found or is unavailable for this account "
+            f"(HTTP {status}). No alternate model was selected automatically.",
             provider=provider,
             model=model,
         )
@@ -365,3 +373,56 @@ class OpenAICompatibleProvider:
             free_tier_summary=self.free_tier_summary,
             privacy_warning=self.privacy_warning,
         )
+
+    def list_models(self) -> list[str]:
+        """Discover available model IDs from `{base_url}/models` (metadata only, zero inference)."""
+        if not self.api_key:
+            raise AIConfigurationError(
+                f"{self.name} API key is not configured for model discovery.",
+                provider=self.name,
+                model=self.default_model,
+            )
+        url = f"{self.base_url}/models"
+        headers = {
+            "Authorization": f"Bearer {self.api_key}",
+            "Accept": "application/json",
+        }
+        try:
+            if self._http_client is not None:
+                response = self._http_client.get(
+                    url,
+                    headers=headers,
+                    timeout=self.timeout_seconds,
+                )
+            else:
+                with httpx.Client(timeout=self.timeout_seconds) as client:
+                    response = client.get(url, headers=headers)
+        except httpx.TimeoutException as exc:
+            raise AIProviderUnavailableError(
+                f"{self.name} model discovery timed out after {self.timeout_seconds}s.",
+                provider=self.name,
+                model=self.default_model,
+            ) from exc
+        except httpx.RequestError as exc:
+            raise AIProviderUnavailableError(
+                f"{self.name} model discovery network error: {type(exc).__name__}.",
+                provider=self.name,
+                model=self.default_model,
+            ) from exc
+
+        if response.status_code >= 400:
+            raise classify_http_error(response, provider=self.name, model=self.default_model)
+        try:
+            data = response.json()
+        except ValueError as exc:
+            raise AIInvalidOutputError(
+                f"{self.name} model discovery returned non-JSON body.",
+                provider=self.name,
+                model=self.default_model,
+            ) from exc
+
+        rows = data.get("data", []) if isinstance(data, dict) else []
+        ids = sorted(
+            {str(row["id"]).strip() for row in rows if isinstance(row, dict) and row.get("id")}
+        )
+        return ids

@@ -81,7 +81,7 @@ def _register_builtin_providers() -> None:
         "gemini",
         lambda cfg, timeout: GeminiProvider(
             api_key=cfg.api_key,
-            model=cfg.default_model or "gemini-2.5-flash",
+            model=cfg.default_model or "gemini-3.8-flash",
             base_url=cfg.base_url or "https://generativelanguage.googleapis.com/v1beta",
             timeout_seconds=timeout,
         ),
@@ -99,7 +99,7 @@ def _register_builtin_providers() -> None:
         "nvidia",
         lambda cfg, timeout: NvidiaProvider(
             api_key=cfg.api_key,
-            model=cfg.default_model or "meta/llama-3.3-70b-instruct",
+            model=cfg.default_model or "nvidia/nemotron-3.5-lightning-30b-a3b",
             base_url=cfg.base_url or "https://integrate.api.nvidia.com/v1",
             timeout_seconds=timeout,
         ),

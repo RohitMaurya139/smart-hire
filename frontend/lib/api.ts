@@ -84,3 +84,47 @@ export async function apiRequest<T>(
   }
   return data as T;
 }
+
+export async function apiFormRequest<T>(
+  path: string,
+  formData: FormData,
+  options: { auth?: boolean } = {}
+): Promise<T> {
+  const { auth = true } = options;
+  const headers: Record<string, string> = {
+    Accept: "application/json",
+  };
+  if (auth) {
+    const token = getStoredToken();
+    if (token) {
+      headers.Authorization = `Bearer ${token}`;
+    }
+  }
+
+  let response: Response;
+  try {
+    response = await fetch(`${API_BASE}${path}`, {
+      method: "POST",
+      headers,
+      body: formData,
+      cache: "no-store",
+    });
+  } catch {
+    throw new ApiError(
+      0,
+      "Unable to reach the SmartHire API server. Ensure the backend is running on localhost:8000.",
+      "NETWORK_ERROR"
+    );
+  }
+
+  const data = (await response.json().catch(() => ({}))) as Record<string, unknown>;
+  if (!response.ok) {
+    const message =
+      typeof data.detail === "string"
+        ? data.detail
+        : "Upload failed. Please verify the file format (PDF/DOCX) and size limit.";
+    const code = typeof data.code === "string" ? data.code : "HTTP_ERROR";
+    throw new ApiError(response.status, message, code);
+  }
+  return data as T;
+}

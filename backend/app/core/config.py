@@ -46,25 +46,46 @@ class Settings(BaseSettings):
     ai_max_retries_per_provider: int = 2
     ai_retry_backoff_seconds: float = 0.5
     ai_max_retry_wait_seconds: float = 8.0
+    ai_model_discovery_cache_ttl_seconds: int = 3600
 
-    # Optional per-task JSON routing map, e.g.:
-    # {"resume_extraction":{"provider":"gemini","model":"gemini-2.5-flash"}}
+    # Optional per-task JSON routing map (overridden by explicit per-task env vars below)
     ai_task_routes_json: str = ""
 
-    # Google Gemini (Google AI Studio free tier)
+    # Explicit per-task provider/model overrides (leave blank to inherit AI_PROVIDER/default model)
+    ai_resume_extraction_provider: str = ""
+    ai_resume_extraction_model: str = ""
+    ai_job_analysis_provider: str = ""
+    ai_job_analysis_model: str = ""
+    ai_matching_provider: str = ""
+    ai_matching_model: str = ""
+    ai_interview_provider: str = ""
+    ai_interview_model: str = ""
+    ai_communication_provider: str = ""
+    ai_communication_model: str = ""
+    ai_assistant_provider: str = ""
+    ai_assistant_model: str = ""
+    ai_analytics_provider: str = ""
+    ai_analytics_model: str = ""
+
+    # Google Gemini (Google AI Studio — verify free-tier quota per model; gemini-helium is paid std)
     gemini_api_key: str = ""
-    gemini_model: str = "gemini-2.5-flash"
+    gemini_model: str = "gemini-3.8-flash"
     gemini_base_url: str = "https://generativelanguage.googleapis.com/v1beta"
 
-    # Groq (OpenAI-compatible free tier)
+    # Groq (OpenAI-compatible free tier — check live limits in Groq Console)
     groq_api_key: str = ""
     groq_model: str = "openai/gpt-oss-20b"
     groq_base_url: str = "https://api.groq.com/openai/v1"
 
-    # NVIDIA NIM (build.nvidia.com OpenAI-compatible free tier — non-commercial dev)
+    # NVIDIA NIM (build.nvidia.com OpenAI-compatible free tier — non-commercial dev/prototyping)
     nvidia_api_key: str = ""
-    nvidia_model: str = "meta/llama-3.3-70b-instruct"
+    nvidia_model: str = "nvidia/nemotron-3.5-lightning-30b-a3b"
     nvidia_base_url: str = "https://integrate.api.nvidia.com/v1"
+
+    # Centralized Embedding Configuration (default mock = ₹0, zero external calls)
+    ai_embedding_provider: str = "mock"
+    gemini_embedding_model: str = "gemini-embedding-001"
+    nvidia_embedding_model: str = "nvidia/nemotron-3.5-embed-8b"
 
     # --- Google OAuth 2.0 (backend-only; NEVER expose GOOGLE_CLIENT_SECRET to frontend) ---
     google_client_id: str = ""
@@ -82,9 +103,7 @@ class Settings(BaseSettings):
 
     @property
     def ai_fallback_provider_list(self) -> tuple[str, ...]:
-        return tuple(
-            p.strip().lower() for p in self.ai_fallback_providers.split(",") if p.strip()
-        )
+        return tuple(p.strip().lower() for p in self.ai_fallback_providers.split(",") if p.strip())
 
     @property
     def parsed_ai_task_routes(self) -> dict[str, dict[str, object]]:

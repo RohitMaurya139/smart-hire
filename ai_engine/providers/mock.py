@@ -110,3 +110,6 @@ class MockLLMProvider:
             free_tier_summary="Unlimited local mock (₹0, zero network access).",
             privacy_warning="No external data transmission.",
         )
+
+    def list_models(self) -> list[str]:
+        return [self.default_model, "mock-deterministic-v1"]

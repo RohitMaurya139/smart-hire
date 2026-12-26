@@ -166,7 +166,24 @@ class LLMRouter:
                         if wait > 0:
                             self._sleep(wait)
                         continue
-                    # Move to next explicitly configured fallback (if any)
+                    # Move to next explicitly configured fallback (if allowed)
+                    if not exc.fallback_eligible:
+                        elapsed_ms = int((time.perf_counter() - started_all) * 1000)
+                        self._emit_log(
+                            AIExecutionRecord(
+                                task_type=task_key,
+                                provider=exc.provider,
+                                model=exc.model,
+                                prompt_version=prompt_version,
+                                status="failed",
+                                latency_ms=elapsed_ms,
+                                attempts=total_attempts,
+                                fallback_used=is_fallback,
+                                fallback_from=primary_name if is_fallback else None,
+                                error_summary=str(exc)[:480],
+                            )
+                        )
+                        raise exc
                     break
 
         elapsed_ms = int((time.perf_counter() - started_all) * 1000)
@@ -287,9 +304,6 @@ class LLMRouter:
 
     def get_task_routing_map(self) -> dict[str, list[dict[str, str | None]]]:
         return {
-            task.value: [
-                {"provider": p, "model": m}
-                for p, m in self.resolve_chain(task)
-            ]
+            task.value: [{"provider": p, "model": m} for p, m in self.resolve_chain(task)]
             for task in AITask
         }

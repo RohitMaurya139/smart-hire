@@ -8,7 +8,9 @@ export function MarketingFooter() {
       <div className="mx-auto max-w-6xl px-4 py-14 sm:px-6">
         <div className="grid gap-10 md:grid-cols-4">
           <div className="space-y-3 md:col-span-2">
-            <BrandLogo variant="dark" showTagline />
+            <div className="inline-flex rounded-xl bg-[#F5F1E8] px-3.5 py-2 shadow-sm">
+              <BrandLogo variant="lockup" size="sm" />
+            </div>
             <p className="max-w-sm text-sm leading-relaxed text-[#A8B8A7]">
               An intelligent recruitment workspace built for SMBs, HR teams, and
               recruitment agencies — uniting structured pipelines, explainable

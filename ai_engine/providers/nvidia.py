@@ -5,7 +5,7 @@ import httpx
 from ai_engine.providers.openai_compat import OpenAICompatibleProvider
 
 DEFAULT_NVIDIA_BASE_URL = "https://integrate.api.nvidia.com/v1"
-DEFAULT_NVIDIA_MODEL = "meta/llama-3.3-70b-instruct"
+DEFAULT_NVIDIA_MODEL = "nvidia/nemotron-3.5-lightning-30b-a3b"
 
 
 class NvidiaProvider(OpenAICompatibleProvider):

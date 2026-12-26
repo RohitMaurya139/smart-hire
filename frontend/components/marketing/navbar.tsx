@@ -20,8 +20,8 @@ export function MarketingNavbar() {
   return (
     <header className="sticky top-0 z-40 border-b border-[#E1E6DF]/90 bg-[#F5F1E8]/92 backdrop-blur-md">
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6">
-        <Link href="/" className="focus:outline-none">
-          <BrandLogo variant="light" />
+        <Link href="/" className="shrink-0 focus:outline-none">
+          <BrandLogo variant="lockup" size="sm" />
         </Link>
 
         <nav

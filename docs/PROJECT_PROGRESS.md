@@ -1,8 +1,8 @@
 # Project Progress — SmartHire
 
 > **Last Updated:** 2026-12-27
-> **Current Phase:** Phase 0, Phase 1, Multi-LLM Router & Phase 1.5 (Public Landing + Design System + Google OAuth + Onboarding) — Complete & Verified
-> **Overall Status:** Full-stack foundation with premium public landing page, real Google OAuth 2.0 flow, first-time workspace onboarding, centralized multi-LLM router, and tenant-isolated ATS dashboard verified locally.
+> **Current Phase:** Phase 3 — AI Recruitment Workflows (Complete & Verified)
+> **Overall Status:** Every sidebar route in SmartHire is now live and connected to FastAPI (`/api/v1`). `32/32` backend tests, `ruff`, `tsc --noEmit`, and `21/21` Next.js 15.5.31 static routes all pass.
 
 ---
 
@@ -54,6 +54,35 @@
   - Verified zero `.env` files / secret patterns, all 18 backend tests, ruff, frontend typecheck, and 21/21 static route build.
   - Confirmed baseline commit `d437472` on `master`; committed hygiene changes (`next@15.5.31` + memory logs including `docs/session-logs/003-pre-phase2-hygiene.md`).
 
+- **Official SmartHire Logo Integration (2026-12-27):**
+  - Read `SmartHire-logo/README.md` and copied `smarthire-primary.png` (`2207×758` transparent PNG) to `frontend/public/logo/smarthire-primary.png` (preserving original `SmartHire-logo/`).
+  - Added `<BrandLogo variant="lockup" />` (`object-contain`) and wired across `MarketingNavbar`, `MarketingFooter` (Warm Ivory plate), `/login`, `/register`, `/onboarding`, and `/jobs`, keeping simplified vector SH mark for compact sidebar & favicon.
+
+- **Multi-LLM Model Catalog Update & Dynamic Discovery (2026-12-27):**
+  - Verified requested Gemini (`gemini-3.8-flash`, `gemini-helium`), Groq (`openai/gpt-oss-20b`, `openai/gpt-oss-120b`), and NVIDIA (`nvidia/nemotron-3.5-lightning-30b-a3b`, `deepseek-ai/deepseek-v4-flash`, `meta/llama-3.3-70b-instruct`) model IDs and pricing/free-tier caveats (`ADR-014`).
+  - Added `ai_engine/discovery.py` (TTL-cached `/models`), `AIInvalidModelError` (never substitutes unavailable models), explicit per-task env vars, `GET /api/v1/ai/providers/{provider_name}/models`, and updated `.env.example` & `docs/AI_AGENT_DESIGN.md`.
+  - Logged `docs/session-logs/005-multi-llm-models-and-discovery.md`.
+
+- **Phase 2 — Resume Intelligence & Live Account Discovery (2026-12-27):**
+  - Verified live `/models` discovery across all 3 configured accounts (zero secrets printed, zero inference tokens): `gemini-helium` (`50` models), `openai/gpt-oss-20b` (`11` models), `nvidia/nemotron-3.5-super-vl-120b-a12b` (`33` models); confirmed `GOOGLE_OAUTH=ENABLED`.
+  - Installed `python-multipart`, `pypdf`, `python-docx`.
+  - Implemented `ResumeFile`, `CandidateSkill`, `CandidateExperience`, `CandidateEducation`, `MatchingRun`, `MatchingEvidence` models.
+  - Implemented `storage_service.py`, `text_extractor.py`, `ai_engine/workflows/{resume_parser,matcher}.py`, `resume_service.py`, `matching_service.py`, `/api/v1/resumes`, `/api/v1/matching`, and `POST /api/v1/public/jobs/{id}/apply`.
+  - Built real `/dashboard/resumes` workspace and public **Apply Now** form on `/jobs`; isolated `backend/tests/conftest.py` from live `.env`.
+  - Logged `docs/session-logs/006-phase2-resume-intelligence.md`.
+
+- **Centralized Embedding Adapters (`ADR-015`, 2026-12-27):**
+  - Integrated `gemini-embedding-001` and `nvidia/nemotron-3.5-embed-8b` (both live-verified `available=True`) + deterministic `mock` default via `ai_engine/embeddings.py` and `GET /api/v1/ai/embeddings`.
+  - Fixed `GeminiProvider.list_models()` to follow `nextPageToken` pagination (`pageSize=200`).
+  - Logged `docs/session-logs/007-embedding-providers.md`.
+
+- **Phase 3 — AI Recruitment Workflows (2026-12-27):**
+  - Added `Interview`, `InterviewQuestion`, and `InterviewFeedback` ORM models + enums.
+  - Added `ai_engine/workflows/{interview_prep,job_drafter,recruiter_assistant}.py`.
+  - Added `interview_service.py` (with `populate_existing=True` identity-map fix), `assistant_service.py`, `/api/v1/interviews/*`, and `/api/v1/assistant/{chat,draft-job,compare}`.
+  - Replaced final roadmap stubs with live `/dashboard/interviews` and `/dashboard/assistant` workspaces.
+  - Logged `docs/session-logs/008-phase3-ai-workflows.md`.
+
 ## Currently Being Developed
 
 - None actively executing — pre-Phase 2 hygiene complete. Ready to begin **Phase 2: Resume Intelligence**. See [`CURRENT_TASK.md`](./CURRENT_TASK.md).
@@ -79,7 +108,7 @@
 
 | Check | Command | Result |
 |---|---|---|
-| Backend unit, API, RBAC, tenant isolation, multi-LLM & OAuth tests | `backend\.venv\Scripts\pytest.exe backend -v` | **PASS** — 18 passed, 1 warning in 6.86s |
+| Backend unit, API, RBAC, tenant isolation, multi-LLM, discovery, embeddings, OAuth, Phase 2 & Phase 3 tests | `backend\.venv\Scripts\pytest.exe backend -v` | **PASS** — 32 passed, 1 warning in 9.06s |
 | Python lint & formatting | `backend\.venv\Scripts\ruff.exe check --config backend\pyproject.toml ai_engine backend scripts` | **PASS** — All checks passed (0 errors) |
 | Synthetic DB seed (updated schema) | `backend\.venv\Scripts\python.exe scripts\seed_dev.py` | **PASS** — Seeded `Kaveri Tech Solutions` (3 jobs, 5 candidates, 1 org) |
 | Frontend TypeScript strict check | `pnpm.cmd --dir frontend run typecheck` | **PASS** — 0 errors |

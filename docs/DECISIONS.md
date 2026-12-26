@@ -106,3 +106,17 @@
 - **Decision:** Adopt **SmartHire** (*"Hire Smarter. Grow Faster."*) as the official product name (without appending "AI" to the brand name), geometric architectural **SH monogram** SVGs in `frontend/public/brand/`, and the **Premium Minimal Dark Forest Green (`#173B32`) + Deep Evergreen (`#102B25`) + Warm Ivory (`#F5F1E8`) + Sage (`#A8B8A7`) + restrained Antique Brass (`#B79A62`)** palette. Keep existing directory/repo name (`hireflow-ai/`) intact to avoid breaking tooling or history.
 - **Rationale:** Delivers a distinctive, trustworthy, commercially viable B2B SaaS identity that breaks away from generic blue/purple AI templates.
 - **Consequences:** Updated `tailwind.config.ts`, `globals.css`, `layout.tsx` (favicon/metadata), `BrandLogo`, `primitives.tsx`, `AppShell`, landing page, auth/onboarding/legal/public-jobs pages, `backend/app/core/config.py` (`app_name`), `.env.example`, `DESIGN_SYSTEM.md`, `UI_UX_AGENT.md`, and `PROJECT_CONTEXT.md`.
+
+## ADR-014 — Modernized Model Defaults, TTL-Cached Discovery & Explicit Per-Task Routing
+- **Date:** 2026-12-27
+- **Status:** Accepted (extends `ADR-010`)
+- **Decision:** Update default candidate models to `gemini-3.8-flash` (with `gemini-helium` documented as paid-standard / lightweight testing), `openai/gpt-oss-20b` (plus `openai/gpt-oss-120b`), and `nvidia/nemotron-3.5-lightning-30b-a3b` (plus `deepseek-ai/deepseek-v4-flash` and `meta/llama-3.3-70b-instruct`); add `ModelDiscoveryService` with thread-safe TTL cache (`GET /api/v1/ai/providers/{provider}/models`); add explicit per-task env vars (`AI_RESUME_EXTRACTION_*`, `AI_JOB_ANALYSIS_*`, `AI_MATCHING_*`, `AI_INTERVIEW_*`, `AI_COMMUNICATION_*`, `AI_ASSISTANT_*`, `AI_ANALYTICS_*`); and raise non-fallback-eligible `AIInvalidModelError` on HTTP `404`/`model_not_found`.
+- **Rationale:** Keeps ₹0 `mock` default, eliminates silent model substitution, avoids calling `/models` on every inference request, and documents real free-tier vs. paid pricing honestly (`gemini-helium` is not assumed free).
+- **Consequences:** `AI_PROVIDER=mock` remains default; `AI_FALLBACK_PROVIDERS` remains empty unless explicitly configured. Live account `/models` verification runs once optional keys are supplied in local `.env`.
+
+## ADR-015 — Centralized Embedding Adapters (`gemini-embedding-001` & `nvidia/nemotron-3.5-embed-8b`)
+- **Date:** 2026-12-27
+- **Status:** Accepted
+- **Decision:** Add `ai_engine/embeddings.py` with `MockEmbeddingProvider` (default, ₹0, deterministic), `GeminiEmbeddingProvider` (`gemini-embedding-001` via REST + `x-goog-api-key` header), `NvidiaEmbeddingProvider` (`nvidia/nemotron-3.5-embed-8b` via OpenAI-compatible `/embeddings`), and pure-Python `cosine_similarity()`. Also upgrade `GeminiProvider.list_models()` to follow `nextPageToken` pagination (`pageSize=200`).
+- **Rationale:** Matches the user's selected embedding models without pulling heavy extra SDKs (`langchain-google-genai`, `langchain-nvidia-ai-endpoints`, `numpy`). Live `/models` checks confirmed both `gemini-embedding-001` (found on page 2 of 75 Gemini models!) and `nvidia/nemotron-3.5-embed-8b` are enabled in the user's accounts.
+- **Consequences:** Ready for semantic search / RAG / `pgvector` in upcoming milestones while preserving `AI_EMBEDDING_PROVIDER=mock` as the zero-budget default.

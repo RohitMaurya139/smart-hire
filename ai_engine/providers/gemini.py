@@ -21,7 +21,7 @@ from ai_engine.providers.openai_compat import classify_http_error, extract_json_
 T = TypeVar("T", bound=BaseModel)
 
 DEFAULT_GEMINI_BASE_URL = "https://generativelanguage.googleapis.com/v1beta"
-DEFAULT_GEMINI_MODEL = "gemini-2.5-flash"
+DEFAULT_GEMINI_MODEL = "gemini-3.8-flash"
 
 
 def _strip_unsupported_gemini_schema_keys(node: Any) -> Any:
@@ -201,8 +201,7 @@ class GeminiProvider:
         raw_schema = schema.model_json_schema()
         cleaned_schema = _strip_unsupported_gemini_schema_keys(raw_schema)
         schema_note = (
-            "Return ONLY a valid JSON object matching this schema:\n"
-            f"{json.dumps(raw_schema)}"
+            f"Return ONLY a valid JSON object matching this schema:\n{json.dumps(raw_schema)}"
         )
         full_system = f"{system}\n\n{schema_note}" if system else schema_note
         payload: dict[str, Any] = {
@@ -246,7 +245,8 @@ class GeminiProvider:
             is_mock=False,
             base_url=self.base_url,
             free_tier_summary=(
-                "Google AI Studio free tier (~15 RPM / ~1,500 RPD baseline; varies by model). "
+                "Google AI Studio free tier applies to eligible models (e.g. gemini-3.8-flash; "
+                "gemini-helium is lightweight testing / paid $1.50/$7.50 per 1M). "
                 "Verify live limits in AI Studio."
             ),
             privacy_warning=(
@@ -273,3 +273,65 @@ class GeminiProvider:
             free_tier_summary=self.get_metadata().free_tier_summary,
             privacy_warning=self.get_metadata().privacy_warning,
         )
+
+    def list_models(self) -> list[str]:
+        """Discover available Gemini models via `GET /models` using header auth."""
+        if not self.api_key:
+            raise AIConfigurationError(
+                "GEMINI_API_KEY is not configured for model discovery.",
+                provider=self.name,
+                model=self.default_model,
+            )
+        headers = {
+            "x-goog-api-key": self.api_key,
+            "Accept": "application/json",
+        }
+        ids: set[str] = set()
+        page_token: str | None = None
+        for _ in range(10):  # bounded pagination guard
+            url = f"{self.base_url}/models?pageSize=200"
+            if page_token:
+                url = f"{url}&pageToken={page_token}"
+            try:
+                if self._http_client is not None:
+                    response = self._http_client.get(
+                        url,
+                        headers=headers,
+                        timeout=self.timeout_seconds,
+                    )
+                else:
+                    with httpx.Client(timeout=self.timeout_seconds) as client:
+                        response = client.get(url, headers=headers)
+            except httpx.TimeoutException as exc:
+                raise AIProviderUnavailableError(
+                    f"gemini model discovery timed out after {self.timeout_seconds}s.",
+                    provider=self.name,
+                    model=self.default_model,
+                ) from exc
+            except httpx.RequestError as exc:
+                raise AIProviderUnavailableError(
+                    f"gemini model discovery network error: {type(exc).__name__}.",
+                    provider=self.name,
+                    model=self.default_model,
+                ) from exc
+
+            if response.status_code >= 400:
+                raise classify_http_error(response, provider=self.name, model=self.default_model)
+            try:
+                data = response.json()
+            except ValueError as exc:
+                raise AIInvalidOutputError(
+                    "gemini model discovery returned non-JSON body.",
+                    provider=self.name,
+                    model=self.default_model,
+                ) from exc
+
+            rows = data.get("models", []) if isinstance(data, dict) else []
+            for row in rows:
+                if isinstance(row, dict) and row.get("name"):
+                    raw_name = str(row["name"]).strip()
+                    ids.add(raw_name.removeprefix("models/"))
+            page_token = data.get("nextPageToken") if isinstance(data, dict) else None
+            if not page_token:
+                break
+        return sorted(ids)

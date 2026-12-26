@@ -21,14 +21,45 @@ class BaseLLMProvider(Protocol):
     def health_check(self) -> ProviderHealth: ...
 ```
 
-### Supported Providers (Verified Free-Tier Summary — Dec 2026)
+### Supported Providers & Verified Model Catalog (Dec 2026)
 
-| Provider Key | Adapter | Default Endpoint / Model | Free-Tier Limits (verify live in dashboard) | Privacy / Usage Caveat |
+| Provider Key | Official Base URL | Candidate Model IDs | Verified Free-Tier / Pricing Reality | Privacy / Usage Caveat |
 |---|---|---|---|---|
-| `mock` | `MockLLMProvider` | Local deterministic (`mock-deterministic-v1`) | Unlimited (₹0, zero network) | No external data transmission |
-| `gemini` | `GeminiProvider` (REST, `x-goog-api-key` header) | `generativelanguage.googleapis.com/v1beta` · `gemini-2.5-flash` | ~15 RPM / ~1,500 RPD baseline (per Google Cloud project, varies by model) | Free tier may use prompts/outputs to improve products — synthetic data only during dev |
-| `groq` | `GroqProvider` (`OpenAICompatibleProvider`) | `api.groq.com/openai/v1` · `openai/gpt-oss-20b` | ~10 RPM / ~100 RPD / ~8K TPM / ~200K TPD baseline (org-level, varies by model) | Check live model lineup & data-retention terms in Groq Console |
-| `nvidia` | `NvidiaProvider` (`OpenAICompatibleProvider`) | `integrate.api.nvidia.com/v1` · `meta/llama-3.3-70b-instruct` | ~40 RPM baseline (dynamic per model/load; no auto-billing) | Personal dev/prototyping only — **non-commercial**, synthetic data only |
+| `mock` | Local (no network) | `mock-deterministic-v1` (default) | Unlimited (₹0) | Zero external data transmission |
+| `gemini` | `https://generativelanguage.googleapis.com/v1beta` | **`gemini-3.8-flash`** (default), `gemini-helium` | `gemini-3.8-flash`: free tier available in AI Studio (paid: $0.75/$3.75 per 1M thru Dec 2026 → $1.50/$7.50 from Jan 2027). `gemini-helium`: lightweight testing on AI Studio; paid standard **$1.50/$7.50 per 1M**. | Free tier prompts/outputs may improve Google products — synthetic data only in dev |
+| `groq` | `https://api.groq.com/openai/v1` | **`openai/gpt-oss-20b`** (default), `openai/gpt-oss-120b` | Free tier exists (org-level dynamic limits: ~10–30 RPM, ~8K TPM, ~200K TPD typical baseline — verify in Groq Console). | Check retention terms & live model availability in Groq Console |
+| `nvidia` | `https://integrate.api.nvidia.com/v1` | **`nvidia/nemotron-3.5-lightning-30b-a3b`** (default), `deepseek-ai/deepseek-v4-flash` *(note: check `/models` for `v4.1-flash`)*, `meta/llama-3.3-70b-instruct` | Free dev/prototyping tier (dynamic RPM ~40 baseline; no auto-billing). | **Non-commercial dev/prototyping only** — do not send real candidate PII |
+
+> **Important:** Appearing in a provider catalog does **not** guarantee a model is free or enabled for a specific account. Verify live eligibility inside each provider console before configuring production traffic.
+
+### Dynamic Model Discovery (`ai_engine/discovery.py`)
+
+- Each adapter implements `list_models()` (`GET {base_url}/models` — zero inference tokens, header auth).
+- `ModelDiscoveryService` caches results in a thread-safe TTL cache (`AI_MODEL_DISCOVERY_CACHE_TTL_SECONDS=3600`), records UTC `retrieved_at`, never calls `/models` on every inference request, and handles unconfigured/network/HTTP errors gracefully.
+- **No silent model substitution:** If a configured model ID is missing or returns HTTP `404` / `model_not_found`, `AIInvalidModelError` (`fallback_eligible=False`) is raised explicitly.
+- API endpoint: `GET /api/v1/ai/providers/{provider_name}/models?refresh=false`.
+
+### Per-Task Model Routing (Precedence)
+
+1. Explicit env vars: `AI_RESUME_EXTRACTION_{PROVIDER,MODEL}`, `AI_JOB_ANALYSIS_{PROVIDER,MODEL}`, `AI_MATCHING_{PROVIDER,MODEL}`, `AI_INTERVIEW_{PROVIDER,MODEL}`, `AI_COMMUNICATION_{PROVIDER,MODEL}`, `AI_ASSISTANT_{PROVIDER,MODEL}`, `AI_ANALYTICS_{PROVIDER,MODEL}`.
+2. Optional `AI_TASK_ROUTES_JSON`.
+3. Default `AI_PROVIDER` (`mock`) + provider default model.
+
+### Model Update Procedure
+
+1. Query `GET /api/v1/ai/providers/{provider}/models?refresh=true` with backend credentials configured.
+2. Verify current pricing, free-tier quotas, and data-use policy in the provider dashboard.
+3. Update `.env` (never commit `.env`), re-run `pytest backend -v`, and record model changes in `docs/DECISIONS.md` and `docs/CHANGELOG.md`.
+
+### Embedding Providers (`ai_engine/embeddings.py`)
+
+| Provider | Model ID | Live Account Status | Notes |
+|---|---|---|---|
+| `mock` | `mock-embed-v1` (default) | Unlimited local (₹0) | Deterministic 32-dim unit vector for tests & keyless dev |
+| `gemini` | `gemini-embedding-001` | **Verified `available=True`** (found among 75 paginated models) | Uses `x-goog-api-key` header + `RETRIEVAL_QUERY`/`RETRIEVAL_DOCUMENT`; watch free-tier data policy |
+| `nvidia` | `nvidia/nemotron-3.5-embed-8b` | **Verified `available=True`** | OpenAI-compatible `/embeddings` with `input_type`; **non-commercial dev only** |
+
+Configured via `AI_EMBEDDING_PROVIDER` (default `mock`), `GEMINI_EMBEDDING_MODEL`, and `NVIDIA_EMBEDDING_MODEL`. Status endpoint: `GET /api/v1/ai/embeddings`.
 
 > **Extensibility:** Any future free OpenAI-compatible provider (OpenRouter, Cerebras, etc.) can be registered in one line using `register_openai_compatible_provider()` in `ai_engine/providers/registry.py`, or a custom adapter via `register_provider()`.
 

@@ -3,8 +3,10 @@ from __future__ import annotations
 from app.db.session import get_db
 from app.schemas.common import PaginatedResponse
 from app.schemas.job import PublicJobResponse
+from app.schemas.resume import PublicApplyResponse
 from app.services.job_service import JobService
-from fastapi import APIRouter, Depends, Query
+from app.services.resume_service import ResumeService
+from fastapi import APIRouter, Depends, File, Form, Query, UploadFile, status
 from sqlalchemy.orm import Session
 
 router = APIRouter(prefix="/public/jobs", tags=["Public Jobs"])
@@ -23,3 +25,41 @@ def list_public_jobs(
 @router.get("/{job_id}", response_model=PublicJobResponse)
 def get_public_job(job_id: str, db: Session = Depends(get_db)) -> PublicJobResponse:
     return JobService(db).get_public_job(job_id)
+
+
+@router.post(
+    "/{job_id}/apply",
+    response_model=PublicApplyResponse,
+    status_code=status.HTTP_201_CREATED,
+)
+async def apply_to_public_job(
+    job_id: str,
+    full_name: str = Form(..., min_length=2, max_length=180),
+    email: str = Form(...),
+    phone: str | None = Form(default=None),
+    location: str | None = Form(default=None),
+    cover_note: str | None = Form(default=None),
+    consent_given: bool = Form(...),
+    resume: UploadFile = File(...),
+    db: Session = Depends(get_db),
+) -> PublicApplyResponse:
+    content = await resume.read()
+    app_id, cand_id, stored = ResumeService(db).public_apply_to_job(
+        job_id=job_id,
+        full_name=full_name,
+        email=email,
+        phone=phone,
+        location=location,
+        cover_note=cover_note,
+        consent_given=consent_given,
+        filename=resume.filename or "resume.pdf",
+        content_type=resume.content_type,
+        content=content,
+    )
+    return PublicApplyResponse(
+        application_id=app_id,
+        candidate_id=cand_id,
+        resume_id=stored.id,
+        processing_status=stored.processing_status,
+        message="Application received successfully. Thank you for applying!",
+    )

@@ -11,7 +11,12 @@
 
 - **Primary Concept:** Architectural geometric **SH monogram** combining **S** (Smart, strategy) and **H** (Hiring, human talent), accented sparingly with **Antique Brass (`#B79A62`)** symbolizing achievement, quality, and upward progress.
 - **No clichés:** Never use AI sparkles, robot heads, brains, stock icons, gradients, or heavy shadows inside the logo.
-- **Vector Assets:**
+- **Official Horizontal Raster Lockup (`frontend/public/logo/smarthire-primary.png`):**
+  - Source: `SmartHire-logo/smarthire-primary.png` (`2207 × 758`, transparent ARGB PNG, aspect ratio `2.912:1`).
+  - Use on primary light/Warm Ivory/White surfaces via `<BrandLogo variant="lockup" />` with `object-contain` (never distort, crop, or shrink into small sidebars/favicons).
+  - On dark Deep Evergreen footer, display inside a crisp Warm Ivory plate (`bg-[#F5F1E8] rounded-xl px-3.5 py-2`) so dark wordmark contrast stays sharp.
+  - Note from `SmartHire-logo/README.md`: for future production crispness at every scale, trace/recreate the approved raster mark as editable vector SVG paths.
+- **Compact Vector Assets (`frontend/public/brand/`):**
   - `smarthire-logo.svg` — Primary horizontal logo (SH mark + `SmartHire` + tagline)
   - `smarthire-logo-light.svg` — Forest Green mark & wordmark on Warm Ivory / light backgrounds
   - `smarthire-logo-dark.svg` — Warm Ivory mark & wordmark on Deep Evergreen / dark backgrounds

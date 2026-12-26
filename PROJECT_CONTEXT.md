@@ -819,3 +819,19 @@ The MVP is successful when a test organization can:
 - **Logo System:** Geometric architectural **SH monogram** vector SVGs under `frontend/public/brand/` (`smarthire-logo.svg`, `smarthire-logo-light.svg`, `smarthire-logo-dark.svg`, `smarthire-logo-mono.svg`, `smarthire-symbol.svg`, `smarthire-icon.svg`, `smarthire-favicon.svg`) and shared `BrandLogo` React component.
 - **Note on Repository Path:** Existing repo folder (`hireflow-ai/`) and technical env/package history are intentionally preserved to avoid breaking existing tooling or git history.
 - **Complete Design Spec:** [`docs/DESIGN_SYSTEM.md`](./docs/DESIGN_SYSTEM.md) and [`docs/agents/UI_UX_AGENT.md`](./docs/agents/UI_UX_AGENT.md).
+
+
+---
+
+## 20. Updated Multi-LLM Model Catalog & Dynamic Discovery
+
+*(Added 2026-12-27 — extends Section 5 and `ADR-010`.)*
+
+- **Default Provider:** Remains `AI_PROVIDER=mock` (₹0, zero API keys, no automatic paid fallbacks).
+- **Official Base URLs:**
+  - Gemini: `https://generativelanguage.googleapis.com/v1beta` (`gemini-3.8-flash` default; `gemini-helium` documented as paid-standard / lightweight testing).
+  - Groq: `https://api.groq.com/openai/v1` (`openai/gpt-oss-20b` default; `openai/gpt-oss-120b` available).
+  - NVIDIA NIM: `https://integrate.api.nvidia.com/v1` (`nvidia/nemotron-3.5-lightning-30b-a3b` default; `deepseek-ai/deepseek-v4-flash` and `meta/llama-3.3-70b-instruct` available; non-commercial dev/prototyping only).
+- **Dynamic Model Discovery:** TTL-cached (`AI_MODEL_DISCOVERY_CACHE_TTL_SECONDS=3600`), never called per inference request, never auto-substitutes an unavailable model.
+- **Per-Task Routing:** Individual env vars override `AI_TASK_ROUTES_JSON` for resume extraction, job analysis/JD drafting, matching, interviews, communications, recruiter assistant, and analytics.
+- Full table & update procedure: [`docs/AI_AGENT_DESIGN.md`](./docs/AI_AGENT_DESIGN.md) and `ADR-014` in [`docs/DECISIONS.md`](./docs/DECISIONS.md).

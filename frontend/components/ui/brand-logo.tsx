@@ -2,6 +2,15 @@ import React from "react";
 
 import { cn } from "@/lib/utils";
 
+/**
+ * SmartHire Brand Logo component.
+ *
+ * - `variant="lockup"`: Official horizontal transparent PNG lockup
+ *   (`/logo/smarthire-primary.png`, 2207x758, aspect ratio preserved via `object-contain`).
+ *   Best on light / Warm Ivory / White surfaces (navbar, auth, onboarding, public board).
+ * - `variant="dark"` / `variant="light"`: Simplified vector SH monogram + wordmark for
+ *   compact spaces (sidebar, mobile chrome) per `SmartHire-logo/README.md` guidance.
+ */
 export function BrandLogo({
   size = "md",
   variant = "light",
@@ -10,11 +19,32 @@ export function BrandLogo({
   className,
 }: {
   size?: "sm" | "md" | "lg";
-  variant?: "light" | "dark";
+  variant?: "lockup" | "light" | "dark";
   subtitle?: string;
   showTagline?: boolean;
   className?: string;
 }) {
+  if (variant === "lockup") {
+    const heightClass =
+      size === "sm"
+        ? "h-9"
+        : size === "lg"
+        ? "h-12 sm:h-14"
+        : "h-10 sm:h-11";
+    return (
+      <span className={cn("inline-flex items-center", className)}>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src="/logo/smarthire-primary.png"
+          alt="SmartHire — Hire Smarter. Grow Faster."
+          width={2207}
+          height={758}
+          className={cn(heightClass, "w-auto max-w-full object-contain")}
+        />
+      </span>
+    );
+  }
+
   const isDark = variant === "dark";
   const iconSize = size === "sm" ? 26 : size === "lg" ? 36 : 30;
   const wordmarkClass =

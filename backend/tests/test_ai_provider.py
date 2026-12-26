@@ -5,7 +5,7 @@ import json
 import httpx
 import pytest
 from app.core.config import Settings
-from app.services.ai_service import create_ai_router
+from app.services.ai_service import build_router_config, create_ai_router
 from fastapi.testclient import TestClient
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
@@ -14,7 +14,9 @@ from tests.conftest import register_workspace
 from ai_engine import (
     AIConfigurationError,
     AIExecutionRecord,
+    AIInvalidModelError,
     AIInvalidOutputError,
+    AIProviderUnavailableError,
     AIQuotaExhaustedError,
     AIRateLimitError,
     AIRouterConfig,
@@ -22,6 +24,7 @@ from ai_engine import (
     LLMRouter,
     LLMStructuredResult,
     LLMTextResult,
+    ModelDiscoveryService,
     ProviderConfig,
     ProviderHealth,
     ProviderMetadata,
@@ -342,3 +345,131 @@ def test_ai_providers_status_and_tenant_scoped_ai_runs_api(
     # Org B MUST NOT see Org A's AI execution logs
     runs_b = client.get("/api/v1/ai/runs", headers=headers_b).json()
     assert runs_b["total"] == 0
+
+    # Mock model discovery endpoint works without API keys
+    disc_res = client.get("/api/v1/ai/providers/mock/models", headers=headers_a)
+    assert disc_res.status_code == 200
+    assert disc_res.json()["status"] == "ok"
+    assert "mock-deterministic-v1" in disc_res.json()["models"]
+
+
+def test_env_parsing_and_explicit_per_task_routing_precedence() -> None:
+    settings = Settings(
+        ai_provider="mock",
+        ai_task_routes_json=json.dumps(
+            {
+                "resume_extraction": {"provider": "groq", "model": "openai/gpt-oss-120b"},
+                "communication_draft": {
+                    "provider": "nvidia",
+                    "model": "meta/llama-3.3-70b-instruct",
+                },
+            }
+        ),
+        ai_resume_extraction_provider="gemini",
+        ai_resume_extraction_model="gemini-3.8-flash",
+        ai_matching_provider="groq",
+        ai_matching_model="openai/gpt-oss-20b",
+        ai_interview_model="mock-interview-v1",
+        ai_assistant_provider="nvidia",
+        ai_assistant_model="nvidia/nemotron-3.5-lightning-30b-a3b",
+    )
+    cfg = build_router_config(settings)
+    assert cfg.default_provider == "mock"
+    assert cfg.task_routes["resume_extraction"].provider == "gemini"
+    assert cfg.task_routes["resume_extraction"].model == "gemini-3.8-flash"
+    assert cfg.task_routes["communication_draft"].provider == "nvidia"
+    assert cfg.task_routes["communication_draft"].model == "meta/llama-3.3-70b-instruct"
+    assert cfg.task_routes["interview_preparation"].provider == "mock"
+    assert cfg.task_routes["interview_preparation"].model == "mock-interview-v1"
+    assert cfg.task_routes["recruiter_assistant"].model == "nvidia/nemotron-3.5-lightning-30b-a3b"
+
+
+def test_invalid_model_does_not_fallback_or_substitute() -> None:
+    def not_found_handler(_request: httpx.Request) -> httpx.Response:
+        return httpx.Response(404, json={"error": {"message": "model_not_found"}})
+
+    groq = GroqProvider(
+        api_key="gsk_test",
+        model="openai/nonexistent-model",
+        http_client=httpx.Client(transport=httpx.MockTransport(not_found_handler)),
+    )
+    with pytest.raises(AIInvalidModelError) as exc_info:
+        groq.generate_text("hello")
+    assert exc_info.value.fallback_eligible is False
+
+    nvidia_stub = _StubProvider(
+        "nvidia",
+        "nvidia/nemotron-3.5-lightning-30b-a3b",
+        [LLMTextResult(text="should not run", provider="nvidia", model="m")],
+    )
+    cfg = AIRouterConfig(default_provider="groq", fallback_providers=("nvidia",))
+    router = LLMRouter(cfg, providers_override={"groq": groq, "nvidia": nvidia_stub})
+    with pytest.raises(AIInvalidModelError):
+        router.generate_text("hello")
+    assert nvidia_stub.calls == []
+
+
+def test_provider_timeout_raises_unavailable_error() -> None:
+    def timeout_handler(_request: httpx.Request) -> httpx.Response:
+        raise httpx.ReadTimeout("timed out")
+
+    gemini = GeminiProvider(
+        api_key="k",
+        timeout_seconds=1.0,
+        http_client=httpx.Client(transport=httpx.MockTransport(timeout_handler)),
+    )
+    with pytest.raises(AIProviderUnavailableError) as exc_info:
+        gemini.generate_text("hello")
+    assert exc_info.value.retryable is True
+
+
+def test_dynamic_model_discovery_caching_and_error_handling() -> None:
+    call_count = 0
+
+    def gemini_models_handler(request: httpx.Request) -> httpx.Response:
+        nonlocal call_count
+        call_count += 1
+        assert request.headers.get("x-goog-api-key") == "secret-key"
+        return httpx.Response(
+            200,
+            json={
+                "models": [
+                    {"name": "models/gemini-3.8-flash"},
+                    {"name": "models/gemini-helium"},
+                ]
+            },
+        )
+
+    gemini = GeminiProvider(
+        api_key="secret-key",
+        model="gemini-3.8-flash",
+        http_client=httpx.Client(transport=httpx.MockTransport(gemini_models_handler)),
+    )
+    now = 100.0
+    discovery = ModelDiscoveryService(cache_ttl_seconds=600, clock_fn=lambda: now)
+
+    first = discovery.discover(gemini)
+    assert first.status == "ok"
+    assert first.cached is False
+    assert first.configured_model_available is True
+    assert "gemini-3.8-flash" in first.models
+    assert call_count == 1
+
+    second = discovery.discover(gemini)
+    assert second.cached is True
+    assert second.retrieved_at == first.retrieved_at
+    assert call_count == 1
+
+    missing = discovery.discover(gemini, configured_model="gemini-does-not-exist")
+    assert missing.configured_model == "gemini-does-not-exist"
+    assert missing.configured_model_available is False
+
+    now = 800.0
+    third = discovery.discover(gemini)
+    assert third.cached is False
+    assert call_count == 2
+
+    unconf = GroqProvider(api_key="")
+    res_unconf = discovery.discover(unconf)
+    assert res_unconf.status == "unconfigured"
+    assert res_unconf.models == []
