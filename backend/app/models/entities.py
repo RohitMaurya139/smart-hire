@@ -1,0 +1,322 @@
+from __future__ import annotations
+
+from datetime import datetime
+from typing import Any
+
+from sqlalchemy import (
+    JSON,
+    Boolean,
+    CheckConstraint,
+    DateTime,
+    Float,
+    ForeignKey,
+    Index,
+    Integer,
+    String,
+    Text,
+    UniqueConstraint,
+)
+from sqlalchemy.orm import Mapped, mapped_column, relationship
+
+from app.db.base import Base, TimestampMixin, UUIDPrimaryKeyMixin, utc_now
+from app.models.enums import (
+    AIRunStatus,
+    ApplicationStage,
+    EmploymentType,
+    InvitationStatus,
+    JobStatus,
+    OrgRole,
+    RequirementCategory,
+    RequirementImportance,
+    WorkMode,
+)
+
+
+class User(Base, UUIDPrimaryKeyMixin, TimestampMixin):
+    __tablename__ = "users"
+
+    email: Mapped[str] = mapped_column(String(255), unique=True, index=True, nullable=False)
+    full_name: Mapped[str] = mapped_column(String(160), nullable=False)
+    password_hash: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    auth_provider: Mapped[str] = mapped_column(String(32), default="local", nullable=False)
+    google_sub: Mapped[str | None] = mapped_column(
+        String(128), unique=True, index=True, nullable=True
+    )
+    avatar_url: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    is_super_admin: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    last_login_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+    memberships: Mapped[list[OrganizationMember]] = relationship(
+        back_populates="user",
+        cascade="all, delete-orphan",
+    )
+
+
+class Organization(Base, UUIDPrimaryKeyMixin, TimestampMixin):
+    __tablename__ = "organizations"
+
+    name: Mapped[str] = mapped_column(String(180), nullable=False)
+    slug: Mapped[str] = mapped_column(String(120), unique=True, index=True, nullable=False)
+    industry: Mapped[str | None] = mapped_column(String(120), nullable=True)
+    size_band: Mapped[str | None] = mapped_column(String(60), nullable=True)
+    default_timezone: Mapped[str] = mapped_column(
+        String(64), default="Asia/Kolkata", nullable=False
+    )
+    default_currency: Mapped[str] = mapped_column(String(8), default="INR", nullable=False)
+    retention_days: Mapped[int] = mapped_column(Integer, default=365, nullable=False)
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+
+    members: Mapped[list[OrganizationMember]] = relationship(
+        back_populates="organization",
+        cascade="all, delete-orphan",
+    )
+
+
+class OrganizationMember(Base, UUIDPrimaryKeyMixin):
+    __tablename__ = "organization_members"
+    __table_args__ = (
+        UniqueConstraint("organization_id", "user_id", name="uq_org_member_org_user"),
+        Index("ix_org_member_org_role", "organization_id", "role"),
+    )
+
+    organization_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("organizations.id", ondelete="CASCADE"), index=True, nullable=False
+    )
+    user_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("users.id", ondelete="CASCADE"), index=True, nullable=False
+    )
+    role: Mapped[str] = mapped_column(String(32), default=OrgRole.RECRUITER.value, nullable=False)
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    joined_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utc_now, nullable=False
+    )
+
+    organization: Mapped[Organization] = relationship(back_populates="members")
+    user: Mapped[User] = relationship(back_populates="memberships")
+
+
+class Invitation(Base, UUIDPrimaryKeyMixin):
+    __tablename__ = "invitations"
+    __table_args__ = (Index("ix_invitations_org_status", "organization_id", "status"),)
+
+    organization_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("organizations.id", ondelete="CASCADE"), index=True, nullable=False
+    )
+    email: Mapped[str] = mapped_column(String(255), nullable=False)
+    role: Mapped[str] = mapped_column(String(32), default=OrgRole.RECRUITER.value, nullable=False)
+    token_hash: Mapped[str] = mapped_column(String(64), unique=True, nullable=False)
+    invited_by_id: Mapped[str | None] = mapped_column(
+        String(36), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
+    )
+    status: Mapped[str] = mapped_column(
+        String(32), default=InvitationStatus.PENDING.value, nullable=False
+    )
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    accepted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utc_now, nullable=False
+    )
+
+
+class Job(Base, UUIDPrimaryKeyMixin, TimestampMixin):
+    __tablename__ = "jobs"
+    __table_args__ = (
+        Index("ix_jobs_org_status_created", "organization_id", "status", "created_at"),
+    )
+
+    organization_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("organizations.id", ondelete="CASCADE"), index=True, nullable=False
+    )
+    created_by_id: Mapped[str | None] = mapped_column(
+        String(36), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
+    )
+    title: Mapped[str] = mapped_column(String(180), nullable=False)
+    department: Mapped[str | None] = mapped_column(String(120), nullable=True)
+    location: Mapped[str | None] = mapped_column(String(140), nullable=True)
+    work_mode: Mapped[str] = mapped_column(
+        String(32), default=WorkMode.HYBRID.value, nullable=False
+    )
+    employment_type: Mapped[str] = mapped_column(
+        String(32), default=EmploymentType.FULL_TIME.value, nullable=False
+    )
+    experience_min_years: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    experience_max_years: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    salary_min: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    salary_max: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    currency: Mapped[str] = mapped_column(String(8), default="INR", nullable=False)
+    description: Mapped[str] = mapped_column(Text, default="", nullable=False)
+    responsibilities: Mapped[str | None] = mapped_column(Text, nullable=True)
+    qualifications: Mapped[str | None] = mapped_column(Text, nullable=True)
+    application_instructions: Mapped[str | None] = mapped_column(Text, nullable=True)
+    status: Mapped[str] = mapped_column(String(32), default=JobStatus.DRAFT.value, nullable=False)
+    revision: Mapped[int] = mapped_column(Integer, default=1, nullable=False)
+    published_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    closing_date: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    archived_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+    requirements: Mapped[list[JobRequirement]] = relationship(
+        back_populates="job",
+        cascade="all, delete-orphan",
+        order_by="JobRequirement.sort_order",
+    )
+    applications: Mapped[list[Application]] = relationship(
+        back_populates="job",
+        cascade="all, delete-orphan",
+    )
+
+
+class JobRequirement(Base, UUIDPrimaryKeyMixin):
+    __tablename__ = "job_requirements"
+    __table_args__ = (
+        CheckConstraint("weight >= 1 AND weight <= 10", name="ck_job_req_weight_range"),
+        Index("ix_job_req_job_importance", "job_id", "importance", "sort_order"),
+    )
+
+    organization_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("organizations.id", ondelete="CASCADE"), index=True, nullable=False
+    )
+    job_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("jobs.id", ondelete="CASCADE"), index=True, nullable=False
+    )
+    category: Mapped[str] = mapped_column(
+        String(32), default=RequirementCategory.SKILL.value, nullable=False
+    )
+    label: Mapped[str] = mapped_column(String(180), nullable=False)
+    description: Mapped[str | None] = mapped_column(Text, nullable=True)
+    importance: Mapped[str] = mapped_column(
+        String(32), default=RequirementImportance.REQUIRED.value, nullable=False
+    )
+    weight: Mapped[int] = mapped_column(Integer, default=5, nullable=False)
+    sort_order: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utc_now, nullable=False
+    )
+
+    job: Mapped[Job] = relationship(back_populates="requirements")
+
+
+class Candidate(Base, UUIDPrimaryKeyMixin, TimestampMixin):
+    """Tenant-owned candidate record.
+
+    Explicitly excludes protected traits (age, gender, religion, caste, ethnicity,
+    disability, marital status, photographs) to enforce responsible AI guardrails.
+    """
+
+    __tablename__ = "candidates"
+    __table_args__ = (
+        Index("ix_candidates_org_email", "organization_id", "email"),
+        Index("ix_candidates_org_created", "organization_id", "created_at"),
+    )
+
+    organization_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("organizations.id", ondelete="CASCADE"), index=True, nullable=False
+    )
+    full_name: Mapped[str] = mapped_column(String(180), nullable=False)
+    email: Mapped[str] = mapped_column(String(255), nullable=False)
+    phone: Mapped[str | None] = mapped_column(String(40), nullable=True)
+    location: Mapped[str | None] = mapped_column(String(140), nullable=True)
+    current_title: Mapped[str | None] = mapped_column(String(160), nullable=True)
+    total_experience_years: Mapped[float | None] = mapped_column(Float, nullable=True)
+    linkedin_url: Mapped[str | None] = mapped_column(String(300), nullable=True)
+    portfolio_url: Mapped[str | None] = mapped_column(String(300), nullable=True)
+    summary: Mapped[str | None] = mapped_column(Text, nullable=True)
+    skills: Mapped[list[str]] = mapped_column(JSON, default=list, nullable=False)
+    source: Mapped[str] = mapped_column(String(64), default="manual", nullable=False)
+    consent_given: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    consent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    consent_version: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    ai_extracted_snapshot: Mapped[dict[str, Any] | None] = mapped_column(JSON, nullable=True)
+    manually_edited: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+
+    applications: Mapped[list[Application]] = relationship(
+        back_populates="candidate",
+        cascade="all, delete-orphan",
+    )
+
+
+class Application(Base, UUIDPrimaryKeyMixin, TimestampMixin):
+    __tablename__ = "applications"
+    __table_args__ = (
+        UniqueConstraint("job_id", "candidate_id", name="uq_application_job_candidate"),
+        Index("ix_applications_org_job_stage", "organization_id", "job_id", "stage"),
+        Index("ix_applications_org_candidate", "organization_id", "candidate_id"),
+    )
+
+    organization_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("organizations.id", ondelete="CASCADE"), index=True, nullable=False
+    )
+    job_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("jobs.id", ondelete="CASCADE"), index=True, nullable=False
+    )
+    candidate_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("candidates.id", ondelete="CASCADE"), index=True, nullable=False
+    )
+    stage: Mapped[str] = mapped_column(
+        String(32), default=ApplicationStage.APPLIED.value, nullable=False
+    )
+    source: Mapped[str] = mapped_column(String(64), default="recruiter_added", nullable=False)
+    cover_note: Mapped[str | None] = mapped_column(Text, nullable=True)
+    recruiter_notes: Mapped[str | None] = mapped_column(Text, nullable=True)
+    decision_reason: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    stage_updated_by_id: Mapped[str | None] = mapped_column(
+        String(36), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
+    )
+    stage_updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utc_now, nullable=False
+    )
+
+    job: Mapped[Job] = relationship(back_populates="applications")
+    candidate: Mapped[Candidate] = relationship(back_populates="applications")
+
+
+class ActivityLog(Base, UUIDPrimaryKeyMixin):
+    """Append-only audit trail. Never store passwords, tokens, or raw resume text in metadata."""
+
+    __tablename__ = "activity_logs"
+    __table_args__ = (
+        Index("ix_activity_logs_org_entity", "organization_id", "entity_type", "entity_id"),
+        Index("ix_activity_logs_org_created", "organization_id", "created_at"),
+    )
+
+    organization_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("organizations.id", ondelete="CASCADE"), index=True, nullable=False
+    )
+    actor_user_id: Mapped[str | None] = mapped_column(
+        String(36), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
+    )
+    entity_type: Mapped[str] = mapped_column(String(64), nullable=False)
+    entity_id: Mapped[str] = mapped_column(String(64), nullable=False)
+    action: Mapped[str] = mapped_column(String(80), nullable=False)
+    meta: Mapped[dict[str, Any]] = mapped_column("metadata", JSON, default=dict, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utc_now, nullable=False
+    )
+
+
+class AIRun(Base, UUIDPrimaryKeyMixin):
+    __tablename__ = "ai_runs"
+    __table_args__ = (
+        Index("ix_ai_runs_org_task_created", "organization_id", "task_type", "created_at"),
+    )
+
+    organization_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("organizations.id", ondelete="CASCADE"), index=True, nullable=False
+    )
+    triggered_by_id: Mapped[str | None] = mapped_column(
+        String(36), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
+    )
+    task_type: Mapped[str] = mapped_column(String(80), nullable=False)
+    provider: Mapped[str] = mapped_column(String(40), nullable=False)
+    model: Mapped[str] = mapped_column(String(120), nullable=False)
+    prompt_version: Mapped[str] = mapped_column(String(40), default="v1", nullable=False)
+    status: Mapped[str] = mapped_column(
+        String(32), default=AIRunStatus.COMPLETED.value, nullable=False
+    )
+    latency_ms: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    input_tokens: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    output_tokens: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    error_summary: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utc_now, nullable=False
+    )

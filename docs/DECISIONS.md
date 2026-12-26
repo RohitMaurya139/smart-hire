@@ -1,0 +1,108 @@
+# Architectural Decision Log — SmartHire *(formerly working title: HireFlow AI)*
+
+> Record significant product, architecture, dependency, schema, and security decisions chronologically. Never erase prior decisions — mark superseded entries explicitly.
+
+---
+
+## ADR-001 — Preserve Original Context File & Create Canonical `PROJECT_CONTEXT.md`
+- **Date:** 2026-12-27
+- **Status:** Accepted
+- **Decision:** Keep the pre-existing `HireFlow_AI_PROJECT_CONTEXT.md` intact and create a byte-for-byte canonical copy at `PROJECT_CONTEXT.md`.
+- **Rationale:** The master prompt and tooling instructions reference `PROJECT_CONTEXT.md` at the repo root, while engineering rules forbid deleting existing files without user approval.
+- **Alternatives Considered:** Renaming/deleting `HireFlow_AI_PROJECT_CONTEXT.md` (rejected to preserve original artifact).
+- **Consequences:** Both files match initially; future updates go into `PROJECT_CONTEXT.md` (and note any divergence).
+
+## ADR-002 — Modular Monolith Over Microservices
+- **Date:** 2026-12-27
+- **Status:** Accepted
+- **Decision:** Build HireFlow AI as a modular monolith (`frontend/`, `backend/`, `ai_engine/`) in a single monorepo.
+- **Rationale:** Minimizes operational overhead, keeps local development fast and ₹0, enables clean transactional integrity in PostgreSQL, and allows future extraction only if scale demands it.
+- **Alternatives Considered:** Separate microservices per domain (rejected as premature complexity for MVP).
+- **Consequences:** Strict module boundaries enforced by code review and dependency direction rules (routers → services → repositories → models).
+
+## ADR-003 — Shared-Schema Multi-Tenancy with Mandatory `organization_id`
+- **Date:** 2026-12-27
+- **Status:** Accepted
+- **Decision:** Every tenant-owned table includes a non-null indexed `organization_id` column. All repository queries require `organization_id` resolved server-side from verified JWT + `organization_members`.
+- **Rationale:** Simple, free, scalable for hundreds/thousands of SMB tenants on a single PostgreSQL instance, with defense-in-depth against IDOR.
+- **Alternatives Considered:** Database-per-tenant or schema-per-tenant (rejected due to migration overhead and free-tier DB limits).
+- **Consequences:** Automated cross-tenant isolation tests are mandatory for every domain router. Cross-tenant resource access returns `404` to avoid revealing resource existence.
+
+## ADR-004 — Provider-Agnostic AI Layer with Mandatory `mock` Provider
+- **Date:** 2026-12-27
+- **Status:** Accepted
+- **Decision:** Route all LLM interactions through `ai_engine/providers/` behind a common interface supporting `mock` (default when no API key is configured), plus `gemini`, `groq`, and `nvidia` free-tier adapters added in Phase 2.
+- **Rationale:** Enforces ₹0 budget constraint, prevents vendor lock-in, guarantees automated tests never call paid/external APIs, and handles free-tier quota exhaustion gracefully.
+- **Alternatives Considered:** Hardcoding Gemini or OpenAI SDK directly inside FastAPI routes (rejected). Using Ollama locally (rejected due to laptop memory constraints and project rules).
+- **Consequences:** Slightly more upfront interface code, repaid by clean testing, resilience, and swappable models.
+
+## ADR-005 — Portable SQLAlchemy 2.x Types for PostgreSQL Target + SQLite Tests
+- **Date:** 2026-12-27
+- **Status:** Accepted
+- **Decision:** Target PostgreSQL 16 (via Docker Compose locally and free tier later), using portable SQLAlchemy 2.x column types (UUID strings `String(36)`, `JSON`, UTC `DateTime(timezone=True)`) so unit/integration tests run on SQLite in-memory without requiring a running Postgres daemon.
+- **Rationale:** Enables fast, zero-dependency `pytest` runs on developer machines and in environments where Docker Desktop may not be active.
+- **Alternatives Considered:** PostgreSQL-only `UUID`/`JSONB` requiring Docker for every test (slower DX in sandbox/offline environments).
+- **Consequences:** Alembic migrations remain Postgres-compatible; before production deployment, run full integration verification against real PostgreSQL 16.
+
+## ADR-006 — Password Hashing with `bcrypt` Directly & JWT with `PyJWT`
+- **Date:** 2026-12-27
+- **Status:** Accepted
+- **Decision:** Use `bcrypt` directly (avoiding unmaintained `passlib` warnings on Python 3.12+) and `PyJWT` for signed HS256 access tokens.
+- **Rationale:** Minimal, well-maintained, zero-cost, Python 3.12-compatible security libraries.
+- **Alternatives Considered:** `passlib[bcrypt]` (known compatibility friction with newer `bcrypt>=4.1`), `python-jose` (less actively maintained).
+- **Consequences:** Explicit, readable helper functions in `backend/app/core/security.py`.
+
+## ADR-007 — `uv` for Python Virtual Environment & Package Management
+- **Date:** 2026-12-27
+- **Status:** Accepted
+- **Decision:** Use `uv` (already installed, `0.14.0`) with `backend/pyproject.toml` / `requirements.txt` and `Python 3.12.6` to create `backend/.venv`.
+- **Rationale:** System `py` launcher has no registered interpreter, while `uv` reliably detects `Python 3.12.6` and installs packages quickly with zero cost.
+- **Alternatives Considered:** Global `pip` install (rejected to keep dependencies isolated).
+- **Consequences:** Fast reproducible local Python setup documented in `README.md`.
+
+## ADR-008 — Next.js App Router + Tailwind CSS + Lucide Icons + Clean Custom UI Primitives
+- **Date:** 2026-12-27
+- **Status:** Accepted
+- **Decision:** Build the frontend using Next.js (App Router), React, TypeScript strict mode, Tailwind CSS, `lucide-react`, and lightweight accessible `shadcn/ui`-style components under `frontend/components/ui/` (built with `clsx` + `tailwind-merge`).
+- **Rationale:** Matches `PROJECT_CONTEXT.md` stack, keeps bundle lean and zero-cost, avoids bloated component dependencies, and gives full design consistency for an enterprise B2B SaaS look.
+- **Alternatives Considered:** Heavy component suites like MUI/AntD (rejected for bundle weight and generic look).
+- **Consequences:** Consistent, maintainable UI primitives tailored for HireFlow AI.
+
+## ADR-009 — Offline System Font Stack Over `next/font/google`
+- **Date:** 2026-12-27
+- **Status:** Accepted
+- **Decision:** Use a clean system UI font stack (`Inter`, `system-ui`, `-apple-system`, `Segoe UI`, `Roboto`, `sans-serif`) in Tailwind instead of build-time `next/font/google` fetching.
+- **Rationale:** `next/font/google` failed offline builds (`ENOTFOUND fonts.googleapis.com`) and makes external build-time requests. A system font stack guarantees reproducible, offline-safe, zero-latency builds.
+- **Alternatives Considered:** Committing self-hosted font binaries (unnecessary weight for MVP).
+- **Consequences:** Builds cleanly inside sandboxed/offline CI environments.
+
+## ADR-010 — Centralized Multi-LLM Router Using `httpx` Adapters (Zero Extra SDK Bloat)
+- **Date:** 2026-12-27
+- **Status:** Accepted
+- **Decision:** Implement `GeminiProvider`, `GroqProvider`, `NvidiaProvider`, `OpenAICompatibleProvider`, `MockLLMProvider`, an extensible provider registry (`register_provider`, `register_openai_compatible_provider`), and a centralized `LLMRouter` using `httpx` (already installed) rather than pulling separate heavy vendor SDKs (`google-genai`, `groq`, `openai`).
+- **Rationale:** Covers Google Gemini, Groq, NVIDIA NIM, and any future OpenAI-compatible free provider with minimal dependencies, zero cost, strict header-based auth (`x-goog-api-key` for Gemini so keys never sit in URL query strings), unified HTTP 429/quota/timeout error classification, per-task model routing, bounded retry/backoff, explicit fallback chains, and sanitized `ai_runs` persistence.
+- **Alternatives Considered:** Installing separate vendor SDKs in every workflow (rejected — vendor lock-in, heavier installs, inconsistent error handling).
+- **Consequences:** All future LangChain/LangGraph workflows route exclusively through `backend/app/services/ai_service.py:create_ai_router()`. Live free-tier caveats (Gemini free-tier data usage; NVIDIA non-commercial prototyping rule; dynamic Groq/Gemini RPM/RPD caps) are surfaced directly in `/api/v1/ai/providers` and docs.
+
+## ADR-011 — Direct Google OAuth 2.0 Authorization Code Flow in FastAPI (Over Supabase Auth)
+- **Date:** 2026-12-27
+- **Status:** Accepted
+- **Decision:** Implement real Google OAuth 2.0 Authorization Code flow directly inside the FastAPI backend (`/api/v1/auth/google/start`, `/api/v1/auth/google/callback`) using `httpx`, HMAC-signed CSRF `state` tokens, verified `email_verified` claims, and nullable `password_hash` + `auth_provider`/`google_sub` columns on `users`.
+- **Rationale:** Keeps a single source of truth in PostgreSQL/SQLAlchemy (`users`, `organizations`, `organization_members`, `invitations`), eliminates duplicate user syncing with a third-party auth SaaS, avoids free-tier MAU/project-pause limits, and guarantees ₹0 operating cost.
+- **Alternatives Considered:** Supabase Auth with Google OAuth (adds external vendor dependency, extra env vars, and dual user-sync complexity while our backend already owns JWT + RBAC + tenant isolation; remains an optional future evaluation if hosted auth is ever preferred).
+- **Consequences:** Full Google Cloud Console setup steps and redirect URIs are documented in `docs/GOOGLE_OAUTH_SETUP.md`. Blank credentials degrade honestly to a visible setup message — zero fake login.
+
+## ADR-012 — Motion for React (`framer-motion`) with Reduced-Motion Accessibility
+- **Date:** 2026-12-27
+- **Status:** Accepted
+- **Decision:** Add `framer-motion` (MIT, zero cost) wrapped globally in `<MotionConfig reducedMotion="user">` with small reusable primitives (`FadeIn`, `RevealSection`, `StaggerGroup`).
+- **Rationale:** Delivers polished, subtle Linear/Stripe-caliber entrances, scroll reveals (`viewport={{ once: true, amount: "some" }}`), and tab/accordion transitions while staying lightweight and honoring OS reduced-motion preferences.
+- **Alternatives Considered:** CSS-only keyframes (harder to coordinate scroll reveals and shared-element tab indicators). Heavy 3D/parallax libraries (rejected as distracting and bad for mobile perf).
+- **Consequences:** Only animate GPU-friendly properties (`transform`, `opacity`).
+
+## ADR-013 — Official Brand Identity Transition to SmartHire (Forest Green + Warm Ivory)
+- **Date:** 2026-12-27
+- **Status:** Accepted (supersedes prior working name "HireFlow AI" and blue/slate palette for all user-facing surfaces)
+- **Decision:** Adopt **SmartHire** (*"Hire Smarter. Grow Faster."*) as the official product name (without appending "AI" to the brand name), geometric architectural **SH monogram** SVGs in `frontend/public/brand/`, and the **Premium Minimal Dark Forest Green (`#173B32`) + Deep Evergreen (`#102B25`) + Warm Ivory (`#F5F1E8`) + Sage (`#A8B8A7`) + restrained Antique Brass (`#B79A62`)** palette. Keep existing directory/repo name (`hireflow-ai/`) intact to avoid breaking tooling or history.
+- **Rationale:** Delivers a distinctive, trustworthy, commercially viable B2B SaaS identity that breaks away from generic blue/purple AI templates.
+- **Consequences:** Updated `tailwind.config.ts`, `globals.css`, `layout.tsx` (favicon/metadata), `BrandLogo`, `primitives.tsx`, `AppShell`, landing page, auth/onboarding/legal/public-jobs pages, `backend/app/core/config.py` (`app_name`), `.env.example`, `DESIGN_SYSTEM.md`, `UI_UX_AGENT.md`, and `PROJECT_CONTEXT.md`.

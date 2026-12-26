@@ -1,0 +1,102 @@
+from __future__ import annotations
+
+import json
+from functools import lru_cache
+from pathlib import Path
+
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+REPO_ROOT = Path(__file__).resolve().parents[3]
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(
+        env_file=(str(REPO_ROOT / ".env"), ".env"),
+        env_file_encoding="utf-8",
+        extra="ignore",
+        case_sensitive=False,
+    )
+
+    app_env: str = "development"
+    app_name: str = "SmartHire"
+    api_v1_prefix: str = "/api/v1"
+    log_level: str = "INFO"
+
+    jwt_secret_key: str = "dev-only-change-me-to-a-long-random-secret-key-min-32-chars"
+    jwt_algorithm: str = "HS256"
+    jwt_access_token_expire_minutes: int = 1440
+
+    cors_origins: str = "http://localhost:3000"
+
+    # Defaults to local SQLite ONLY when no DATABASE_URL env var is supplied,
+    # so fresh clones stay runnable even before Docker PostgreSQL is booted.
+    # Set DATABASE_URL=postgresql+psycopg://... in .env for PostgreSQL.
+    database_url: str = f"sqlite:///{(REPO_ROOT / 'backend' / 'hireflow_dev.db').as_posix()}"
+
+    storage_backend: str = "local"
+    local_storage_path: str = str(REPO_ROOT / "backend" / "storage")
+    max_upload_size_mb: int = 5
+
+    # --- Centralized Multi-LLM Configuration (backend-only; NEVER expose keys to frontend) ---
+    ai_provider: str = "mock"
+    ai_default_model: str = ""
+    # Comma-separated explicit fallback chain (e.g. "groq,nvidia"). Empty = no automatic fallback.
+    ai_fallback_providers: str = ""
+    ai_request_timeout_seconds: float = 30.0
+    ai_max_retries_per_provider: int = 2
+    ai_retry_backoff_seconds: float = 0.5
+    ai_max_retry_wait_seconds: float = 8.0
+
+    # Optional per-task JSON routing map, e.g.:
+    # {"resume_extraction":{"provider":"gemini","model":"gemini-2.5-flash"}}
+    ai_task_routes_json: str = ""
+
+    # Google Gemini (Google AI Studio free tier)
+    gemini_api_key: str = ""
+    gemini_model: str = "gemini-2.5-flash"
+    gemini_base_url: str = "https://generativelanguage.googleapis.com/v1beta"
+
+    # Groq (OpenAI-compatible free tier)
+    groq_api_key: str = ""
+    groq_model: str = "openai/gpt-oss-20b"
+    groq_base_url: str = "https://api.groq.com/openai/v1"
+
+    # NVIDIA NIM (build.nvidia.com OpenAI-compatible free tier — non-commercial dev)
+    nvidia_api_key: str = ""
+    nvidia_model: str = "meta/llama-3.3-70b-instruct"
+    nvidia_base_url: str = "https://integrate.api.nvidia.com/v1"
+
+    # --- Google OAuth 2.0 (backend-only; NEVER expose GOOGLE_CLIENT_SECRET to frontend) ---
+    google_client_id: str = ""
+    google_client_secret: str = ""
+    google_redirect_uri: str = "http://localhost:8000/api/v1/auth/google/callback"
+    frontend_url: str = "http://localhost:3000"
+
+    @property
+    def google_oauth_enabled(self) -> bool:
+        return bool(self.google_client_id.strip() and self.google_client_secret.strip())
+
+    @property
+    def cors_origin_list(self) -> list[str]:
+        return [origin.strip() for origin in self.cors_origins.split(",") if origin.strip()]
+
+    @property
+    def ai_fallback_provider_list(self) -> tuple[str, ...]:
+        return tuple(
+            p.strip().lower() for p in self.ai_fallback_providers.split(",") if p.strip()
+        )
+
+    @property
+    def parsed_ai_task_routes(self) -> dict[str, dict[str, object]]:
+        if not self.ai_task_routes_json.strip():
+            return {}
+        try:
+            data = json.loads(self.ai_task_routes_json)
+            return data if isinstance(data, dict) else {}
+        except ValueError:
+            return {}
+
+
+@lru_cache(maxsize=1)
+def get_settings() -> Settings:
+    return Settings()

@@ -1,0 +1,123 @@
+# API Documentation — HireFlow AI (`/api/v1`)
+
+> **Base URL (local):** `http://localhost:8000/api/v1`
+> **OpenAPI / Swagger UI (local):** `http://localhost:8000/docs`
+> **Auth:** `Authorization: Bearer <access_token>` (JWT)
+> **Content Type:** `application/json` (except multipart uploads in Phase 2)
+
+---
+
+## 1. Conventions
+
+- **Pagination:** List endpoints accept `?page=1&page_size=20` (max `100`) and return:
+  ```json
+  { "items": [], "total": 0, "page": 1, "page_size": 20, "total_pages": 0 }
+  ```
+- **Error Format:** Consistent JSON errors:
+  ```json
+  { "detail": "Human-readable message", "code": "ERROR_CODE" }
+  ```
+- **Tenant Isolation:** Authenticated endpoints derive `organization_id` strictly from the verified JWT's active organization claim cross-checked against `organization_members`. Request bodies never override `organization_id`.
+- **Role Hierarchy:**
+  - `owner`: full workspace access.
+  - `admin`: workspace settings, team invites, all recruitment ops.
+  - `recruiter`: jobs, candidates, applications, resumes, matching, interviews, comms, analytics.
+  - `interviewer`: assigned interviews, permitted candidate summaries, feedback submission.
+
+---
+
+## 2. Endpoint Status Matrix
+
+### Health
+| Method | Path | Auth | Status | Description |
+|---|---|---|---|---|
+| `GET` | `/health` | Public | **Phase 1** | Liveness check + active AI provider mode (no secrets) |
+
+### Auth (`/api/v1/auth`)
+| Method | Path | Auth | Role | Status | Description |
+|---|---|---|---|---|---|
+| `GET` | `/auth/config` | Public | — | **Implemented** | Returns `google_oauth_enabled` (never leaks secrets) |
+| `POST` | `/auth/register` | Public | — | **Implemented** | Create user + organization + owner membership; return JWT & context |
+| `POST` | `/auth/login` | Public | — | **Implemented** | Authenticate email/password; return JWT & context |
+| `GET` | `/auth/google/start` | Public | — | **Implemented** | Redirects `302` to Google OAuth 2.0 consent screen with signed CSRF `state` |
+| `GET` | `/auth/google/callback` | Public | — | **Implemented** | Verifies `state`, exchanges code server-side, routes via `#token=...&next=/dashboard\|/onboarding` |
+| `GET` | `/auth/onboarding/me` | Bearer (onboarding) | Any | **Implemented** | Fetch verified profile during first-time workspace setup |
+| `POST` | `/auth/onboarding/organization` | Bearer (onboarding) | Any | **Implemented** | Create organization workspace for verified first-time user |
+| `POST` | `/auth/onboarding/accept-invite` | Bearer (onboarding) | Any | **Implemented** | Join organization via pending hashed invitation token matching user email |
+| `GET` | `/auth/me` | Bearer | Any | **Implemented** | Return current user, active org, role, memberships |
+| `POST` | `/auth/logout` | Bearer | Any | **Implemented** | Stateless ack + audit log entry (client clears token and returns to `/`) |
+| `POST` | `/auth/password-reset/request` | Public | — | Planned (R2) | Request reset link (local sandbox) |
+
+### Organizations & Members (`/api/v1/organizations`, `/api/v1/members`)
+| Method | Path | Auth | Role | Status | Description |
+|---|---|---|---|---|---|
+| `GET` | `/organizations/current` | Bearer | Any | **Phase 1** | Get active organization settings |
+| `PATCH` | `/organizations/current` | Bearer | owner, admin | **Phase 1** | Update name, industry, timezone, currency, retention_days |
+| `GET` | `/members` | Bearer | Any | **Phase 1** | List organization members |
+| `GET` | `/members/invitations` | Bearer | owner, admin | **Phase 1** | List pending invitations |
+| `POST` | `/members/invitations` | Bearer | owner, admin | **Phase 1** | Create invitation (returns safe dev invite token once) |
+| `PATCH` | `/members/{member_id}/role` | Bearer | owner, admin | **Phase 1** | Update member role (protects last owner) |
+| `DELETE` | `/members/{member_id}` | Bearer | owner, admin | Planned (R2) | Deactivate member |
+
+### Jobs (`/api/v1/jobs`, `/api/v1/public/jobs`)
+| Method | Path | Auth | Role | Status | Description |
+|---|---|---|---|---|---|
+| `GET` | `/jobs` | Bearer | Any | **Phase 1** | List org jobs (filter `status`, `department`, `work_mode`, `search`, paginate) |
+| `POST` | `/jobs` | Bearer | owner, admin, recruiter | **Phase 1** | Create draft/published job with structured `requirements` |
+| `GET` | `/jobs/{job_id}` | Bearer | Any | **Phase 1** | Get single job + structured requirements + application count |
+| `PATCH` | `/jobs/{job_id}` | Bearer | owner, admin, recruiter | **Phase 1** | Update job fields and/or replace structured requirements |
+| `POST` | `/jobs/{job_id}/status` | Bearer | owner, admin, recruiter | **Phase 1** | Transition status (`draft`, `published`, `paused`, `closed`, `archived`) |
+| `DELETE` | `/jobs/{job_id}` | Bearer | owner, admin | **Phase 1** | Archive/delete draft job |
+| `GET` | `/public/jobs` | Public | — | **Phase 1** | List published jobs (no internal org notes) |
+| `GET` | `/public/jobs/{job_id}` | Public | — | **Phase 1** | View published job detail & requirements |
+
+### Candidates (`/api/v1/candidates`)
+| Method | Path | Auth | Role | Status | Description |
+|---|---|---|---|---|---|
+| `GET` | `/candidates` | Bearer | owner, admin, recruiter | **Phase 1** | List org candidates (search name/email/title/location, paginate) |
+| `POST` | `/candidates` | Bearer | owner, admin, recruiter | **Phase 1** | Create candidate manually (synthetic/recruiter entry) |
+| `GET` | `/candidates/{candidate_id}` | Bearer | owner, admin, recruiter | **Phase 1** | Get candidate profile + applications + activity |
+| `PATCH` | `/candidates/{candidate_id}` | Bearer | owner, admin, recruiter | **Phase 1** | Update candidate details (sets `manually_edited=true`) |
+| `DELETE` | `/candidates/{candidate_id}` | Bearer | owner, admin | **Phase 1** | Delete candidate & audit event (privacy erasure) |
+
+### Applications & Pipeline (`/api/v1/applications`)
+| Method | Path | Auth | Role | Status | Description |
+|---|---|---|---|---|---|
+| `GET` | `/applications` | Bearer | owner, admin, recruiter | **Phase 1** | List applications (filter `job_id`, `stage`, `candidate_id`) |
+| `POST` | `/applications` | Bearer | owner, admin, recruiter | **Phase 1** | Link candidate to job |
+| `PATCH` | `/applications/{app_id}/stage` | Bearer | owner, admin, recruiter | **Phase 1** | Human stage transition + optional reason + audit log |
+| `PATCH` | `/applications/{app_id}/notes` | Bearer | owner, admin, recruiter | **Phase 1** | Update recruiter notes |
+| `POST` | `/public/jobs/{job_id}/apply` | Public | — | Planned (Phase 2) | Public application with consent & resume |
+
+### Analytics (`/api/v1/analytics`)
+| Method | Path | Auth | Role | Status | Description |
+|---|---|---|---|---|---|
+| `GET` | `/analytics/overview` | Bearer | owner, admin, recruiter | **Phase 1** | Org-scoped KPIs, pipeline stage breakdown, jobs summary, recent activity |
+
+### AI Engine (`/api/v1/ai`)
+| Method | Path | Auth | Role | Status | Description |
+|---|---|---|---|---|---|
+| `GET` | `/ai/providers` | Bearer | owner, admin, recruiter | **Implemented** | Registered provider readiness, free-tier notes, privacy warnings, and task routing map (never leaks API keys) |
+| `GET` | `/ai/runs` | Bearer | owner, admin, recruiter | **Implemented** | Paginated, tenant-scoped `ai_runs` execution metadata log |
+
+### Audit (`/api/v1/audit`)
+| Method | Path | Auth | Role | Status | Description |
+|---|---|---|---|---|---|
+| `GET` | `/audit/logs` | Bearer | owner, admin, recruiter | **Phase 1** | Paginated audit trail for active org |
+
+### Phase 2–4 Planned Route Groups
+- `/resumes`: PDF/DOCX upload, status polling, text extraction, AI parsing trigger, human correction.
+- `/matching`: Trigger explainable job-relevance matching run, fetch requirement evidence breakdown.
+- `/interviews`: Schedule interviews, generate AI questions & rubrics, submit human feedback.
+- `/communications`: Draft, edit, approve, and log candidate messages.
+- `/assistant`: Conversational AI recruiter assistant with read-only tools first and explicit human confirmation for write actions.
+
+---
+
+## 3. Core Request/Response Validation Highlights
+
+- **Password Policy (Register):** Minimum 8 characters, at least 1 letter and 1 digit.
+- **Email Normalization:** Trimmed and lowercased on both register, login, and candidate creation.
+- **Job Stage/Status Validation:** Strict `Literal` / `Enum` values; invalid transitions return `400 Bad Request` or `422 Unprocessable Entity`.
+- **Duplicate Application Guard:** Submitting an existing `(job_id, candidate_id)` returns `409 Conflict`.
+- **Cross-Tenant Access:** Accessing another organization's resource ID returns `404 Not Found` (avoiding existence disclosure).

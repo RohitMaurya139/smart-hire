@@ -1,0 +1,82 @@
+import Link from "next/link";
+
+import { BrandLogo } from "@/components/ui/brand-logo";
+
+export function MarketingFooter() {
+  return (
+    <footer className="border-t border-white/10 bg-[#102B25] text-[#F5F1E8]">
+      <div className="mx-auto max-w-6xl px-4 py-14 sm:px-6">
+        <div className="grid gap-10 md:grid-cols-4">
+          <div className="space-y-3 md:col-span-2">
+            <BrandLogo variant="dark" showTagline />
+            <p className="max-w-sm text-sm leading-relaxed text-[#A8B8A7]">
+              An intelligent recruitment workspace built for SMBs, HR teams, and
+              recruitment agencies — uniting structured pipelines, explainable
+              matching, and human-led decisions.
+            </p>
+          </div>
+
+          <div className="space-y-2.5 text-sm">
+            <p className="font-semibold text-[#F5F1E8]">Product</p>
+            <ul className="space-y-2 text-[#A8B8A7]">
+              <li>
+                <Link href="/#features" className="hover:text-[#F5F1E8]">
+                  Features
+                </Link>
+              </li>
+              <li>
+                <Link href="/#how-it-works" className="hover:text-[#F5F1E8]">
+                  How It Works
+                </Link>
+              </li>
+              <li>
+                <Link href="/#security" className="hover:text-[#F5F1E8]">
+                  About &amp; Responsible AI
+                </Link>
+              </li>
+              <li>
+                <Link href="/jobs" className="hover:text-[#F5F1E8]">
+                  Public Job Board
+                </Link>
+              </li>
+            </ul>
+          </div>
+
+          <div className="space-y-2.5 text-sm">
+            <p className="font-semibold text-[#F5F1E8]">Legal &amp; Access</p>
+            <ul className="space-y-2 text-[#A8B8A7]">
+              <li>
+                <Link href="/privacy" className="hover:text-[#F5F1E8]">
+                  Privacy Policy
+                </Link>
+              </li>
+              <li>
+                <Link href="/terms" className="hover:text-[#F5F1E8]">
+                  Terms &amp; Conditions
+                </Link>
+              </li>
+              <li>
+                <Link href="/login" className="hover:text-[#F5F1E8]">
+                  Sign In
+                </Link>
+              </li>
+              <li>
+                <Link href="/register" className="hover:text-[#F5F1E8]">
+                  Create Workspace
+                </Link>
+              </li>
+            </ul>
+          </div>
+        </div>
+
+        <div className="mt-10 flex flex-col items-start justify-between gap-3 border-t border-white/10 pt-6 text-xs text-[#89948D] sm:flex-row sm:items-center">
+          <p>© {new Date().getFullYear()} SmartHire. All rights reserved.</p>
+          <p>
+            Previews use synthetic candidate data only. Decisions always remain
+            under human control.
+          </p>
+        </div>
+      </div>
+    </footer>
+  );
+}

@@ -1,0 +1,20 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+  }
+
+  html,
+  body {
+    background-color: #f5f1e8;
+    color: #172923;
+    @apply antialiased;
+  }
+
+  * {
+    border-color: #e1e6df;
+  }
+}
