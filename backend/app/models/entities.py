@@ -595,3 +595,24 @@ class Communication(Base, UUIDPrimaryKeyMixin):
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=utc_now, nullable=False
     )
+
+
+class OnboardingRecord(Base, UUIDPrimaryKeyMixin, TimestampMixin):
+    """Post-selection onboarding checklist and editable offer draft (Release 3 foundation)."""
+
+    __tablename__ = "onboarding_records"
+    __table_args__ = (
+        UniqueConstraint("application_id", name="uq_onboarding_application"),
+        Index("ix_onboarding_org_status", "organization_id", "status"),
+    )
+
+    organization_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("organizations.id", ondelete="CASCADE"), index=True, nullable=False
+    )
+    application_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("applications.id", ondelete="CASCADE"), index=True, nullable=False
+    )
+    joining_date: Mapped[str | None] = mapped_column(String(20), nullable=True)
+    status: Mapped[str] = mapped_column(String(32), default="pending", nullable=False)
+    checklist: Mapped[list[dict[str, Any]]] = mapped_column(JSON, default=list, nullable=False)
+    offer_draft: Mapped[str] = mapped_column(Text, default="", nullable=False)

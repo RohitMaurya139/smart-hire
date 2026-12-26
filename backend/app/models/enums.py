@@ -117,3 +117,10 @@ class CommunicationStatus(StrEnum):
     SENT_SANDBOX = "sent_sandbox"
     COPIED = "copied"
     CANCELLED = "cancelled"
+
+
+class OnboardingStatus(StrEnum):
+    PENDING = "pending"
+    IN_PROGRESS = "in_progress"
+    COMPLETED = "completed"
+    DEFERRED = "deferred"
