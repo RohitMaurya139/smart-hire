@@ -1,0 +1,45 @@
+# Git & docs
+.git
+.gitignore
+docs
+SmartHire-logo
+scripts
+*.md
+
+# Secrets & local env (NEVER bake into container images)
+.env
+.env.*
+!.env.example
+
+# Python virtualenvs & caches
+.venv
+backend/.venv
+__pycache__
+**/__pycache__
+*.pyc
+*.pyo
+.pytest_cache
+.ruff_cache
+.mypy_cache
+backend/tests
+
+# Local databases & uploaded resumes
+*.db
+*.sqlite
+*.sqlite3
+storage
+backend/storage/*
+!backend/storage/.gitkeep
+
+# Frontend artifacts (built separately on Vercel or frontend Dockerfile)
+frontend
+node_modules
+.next
+out
+*.tsbuildinfo
+
+# Editor / OS
+.vscode
+.idea
+.DS_Store
+Thumbs.db

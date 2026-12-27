@@ -1,0 +1,83 @@
+# ==============================================================================
+# SmartHire — AWS EC2 Free Tier Production Compose Stack
+# Architecture: Vercel (Next.js frontend) -> Caddy HTTPS -> FastAPI -> Postgres 16
+# Keeps outbound SMTP ports 587/465 open for live Gmail & per-workspace Custom SMTP.
+#
+# Usage on EC2 (after creating server-only `.env` from `.env.example`):
+#   docker compose -f docker-compose.prod.yml up -d --build
+#
+# Security:
+#   - ONLY Caddy binds public ports 80/443.
+#   - PostgreSQL (5432) and FastAPI (8000) stay strictly on the private network.
+#   - Uploaded resumes persist in the `smarthire_uploads` Docker volume.
+# ==============================================================================
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: smarthire-postgres-prod
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-smarthire}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: ${POSTGRES_DB:-smarthire}
+    volumes:
+      - smarthire_pgdata:/var/lib/postgresql/data
+    networks:
+      - smarthire_internal
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-smarthire} -d ${POSTGRES_DB:-smarthire}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  backend:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    container_name: smarthire-backend-prod
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    env_file:
+      - .env
+    environment:
+      APP_ENV: production
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-smarthire}:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}@postgres:5432/${POSTGRES_DB:-smarthire}
+      LOCAL_STORAGE_PATH: /app/backend/storage
+      # Safe only because port 8000 is NOT published; Caddy is the sole ingress.
+      FORWARDED_ALLOW_IPS: "*"
+    volumes:
+      - smarthire_uploads:/app/backend/storage
+    networks:
+      - smarthire_internal
+
+  caddy:
+    image: caddy:2-alpine
+    container_name: smarthire-caddy-prod
+    restart: unless-stopped
+    depends_on:
+      - backend
+    environment:
+      API_DOMAIN: ${API_DOMAIN:?Set API_DOMAIN in .env (e.g. api.example.com)}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    networks:
+      - smarthire_internal
+
+networks:
+  smarthire_internal:
+    driver: bridge
+
+volumes:
+  smarthire_pgdata:
+  smarthire_uploads:
+  caddy_data:
+  caddy_config:

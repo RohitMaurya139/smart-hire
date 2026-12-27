@@ -1,8 +1,8 @@
 # Project Progress — SmartHire
 
 > **Last Updated:** 2026-12-27
-> **Current Phase:** **ALL Phases 0–7 Complete & Verified — Session Handover Saved**
-> **Overall Status:** All Phase 0–7 core milestones and all 5 Phase 7 automation upgrades are committed (`e695321`) and verified! Single-run `49/49` backend tests (0 warnings), `0` ruff errors, `0` TS errors, live PostgreSQL 16 at `c9d0e1f2a3b4 (head)`, and `23/23` Next.js 15.5.31 static routes.
+> **Current Phase:** **Phases 0–7 + Custom SMTP (`ADR-019`/`ADR-020`) + Vercel/AWS EC2 Deploy Prep (`ADR-021`) Complete — Ready to Launch**
+> **Overall Status:** All Phase 0–7 features, Autopilot parity fix, AppShell polish, `/dashboard/how-to-use`, encrypted Custom SMTP + Owner/Admin RBAC redaction, backend packaging fixes, root `.dockerignore`, AWS EC2 Docker Compose + Caddy HTTPS (`docker-compose.prod.yml`, `Caddyfile`), and Vercel config (`frontend/vercel.json`) are ready! Verified: `51/51` full `pytest` (baseline), `5/5` hardening/Alembic `pytest`, `0` ruff errors, `0` TS errors, `docker compose -f docker-compose.prod.yml config --quiet` exit `0`, and `d1e2f3a4b5c6 (head)`. Clean `next build` requires stopping the external `next dev` server first.
 
 ---
 
@@ -146,6 +146,23 @@
   - Added `docs/SMTP_SETUP_GUIDE.md` (linked from `README.md`), fixed `.env.example` Docker Postgres credentials (`hireflow` / `hireflow_dev_password` / `hireflow_ai`), added **Built by Rohit Maurya** portfolio link (`https://rm-portfolio-zeta.vercel.app/`) to both footers, removed generic hero eyebrow pill from `frontend/app/page.tsx`, and fixed transparent navbar (`bg-[#F5F1E8]/92` → solid `bg-white` in `navbar.tsx` & `app-shell.tsx`).
   - Logged handover report in `docs/session-logs/017-session-close-handover.md` and recorded `ADR-018`.
 
+- **Owner/Admin-Only Custom SMTP RBAC Hardening & Session Close (`ADR-020`, 2026-12-27):**
+  - Added `OrganizationSummary.for_role(org, role)` (`backend/app/schemas/auth.py`) and wired it into `/organizations/current` (`GET`/`PATCH`) and `AuthService.build_context()` (`/auth/me`, `/auth/login`, `/auth/register`, Google OAuth) so `recruiter` and `interviewer` cannot read `custom_smtp_host`, `custom_smtp_username`, `custom_smtp_from_email`, or `custom_smtp_password_set`.
+  - Hid Custom SMTP inputs completely for non-admins on `/dashboard/settings`, replacing them with an explicit Owner/Admin restriction notice.
+  - Added `test_custom_smtp_restricted_to_owner_and_admin_only` in `backend/tests/test_phase7_email_sending.py` (verifies `admin` access, `recruiter`/`interviewer` `403` on writes & test emails, redacted reads, and untouched SMTP host).
+  - Live Gmail SMTP delivery verified visually by user (`SmartHire <maurya0012rohit@gmail.com>` received in inbox); `5` published job openings created in `Newgen Technology pvt. ltd`.
+  - Researched deployment hosts (`docs/DEPLOYMENT_GUIDE.md`): confirmed **Render Free blocks outbound SMTP ports `465`/`587`**; recommended **Vercel + AWS EC2 Free Tier** for full Custom SMTP + persistent uploads, or **Vercel + Render Free + Neon Free** (sandbox/HTTPS API) for fast demo.
+  - All code committed in `24dffa1` on `master`; synced `docs/{API_DOCUMENTATION,DATABASE_SCHEMA,SECURITY_PRIVACY,DEPLOYMENT_GUIDE,DECISIONS,PROJECT_PROGRESS,CURRENT_TASK,CHANGELOG}.md` and logged `docs/session-logs/020-smtp-rbac-handover.md`.
+
+- **Packaging Fixes & Vercel + AWS EC2 Deployment Prep (`ADR-021`, 2026-12-27):**
+  - Fixed `backend/pyproject.toml`: added `[build-system]` (`setuptools>=69.0`), `[tool.setuptools.packages.find] include = ["app*"]` (prevents Docker flat-layout collision between `app` and `alembic`), and moved `httpx>=0.27.0,<1.0.0` from `dev` optional deps to runtime `dependencies`.
+  - Fixed `backend/requirements.txt`: added missing `langgraph>=0.2.0,<2.0.0`.
+  - Added root `.dockerignore` (excludes `.env`, `.env.*`, `.git`, `frontend/`, `.venv`, local DBs, and `storage/` from the monorepo Docker build context).
+  - Updated `backend/Dockerfile` (`--proxy-headers` for Caddy TLS termination) and added `docker-compose.prod.yml` (private Postgres 16 + FastAPI w/ persistent `smarthire_uploads` volume + Caddy automatic HTTPS; only `80`/`443` exposed, outbound SMTP `587`/`465` open).
+  - Added `Caddyfile` (`max_size 100MB` for bulk resume batches) and `frontend/vercel.json` (Next.js preset + baseline security headers).
+  - Updated `docs/DEPLOYMENT_GUIDE.md` with the complete step-by-step Vercel + AWS EC2 Free Tier runbook (`$1` billing alert, Security Group, `2 GB` swapfile, secret generation, backups, checklist).
+  - Logged `docs/session-logs/021-ec2-vercel-deploy-prep.md`.
+
 - **Per-Workspace Sender Name, Reply-To & Encrypted Custom SMTP (`ADR-019`, 2026-12-27):**
   - Installed `cryptography==45.0.7` (`backend/pyproject.toml`, `backend/requirements.txt`) and added `backend/app/core/crypto.py` (Fernet encryption, optional `SMTP_ENCRYPTION_KEY`).
   - Added 9 columns to `organizations` (`email_sender_name`, `email_reply_to`, `custom_smtp_enabled`, `custom_smtp_host`, `custom_smtp_port`, `custom_smtp_username`, `custom_smtp_password_encrypted`, `custom_smtp_from_email`, `custom_smtp_use_tls`) + Alembic migration `d1e2f3a4b5c6` (**applied live on PostgreSQL 16!**).
@@ -190,7 +207,7 @@
 
 | Check | Command | Result |
 |---|---|---|
-| Backend unit, API, RBAC, tenant isolation, multi-LLM, discovery, embeddings, OAuth, Phases 2–7, custom SMTP & Alembic round-trip tests | `backend\.venv\Scripts\pytest.exe backend -v` | **PASS** — **50 passed, 0 warnings in 42.34s** |
+| Backend unit, API, RBAC, tenant isolation, multi-LLM, discovery, embeddings, OAuth, Phases 2–7, custom SMTP + RBAC redaction & Alembic round-trip tests | `backend\.venv\Scripts\pytest.exe backend -v` | **PASS** — **51 passed, 0 warnings in 35.97s** |
 | Live PostgreSQL 16 Alembic revision | `alembic current` (from `backend/`) | **PASS** — `d1e2f3a4b5c6 (head)` |
 | Live Docker PostgreSQL 16.16 migration & seed | `alembic upgrade head → downgrade base → upgrade head` + `seed_dev.py` (`127.0.0.1:5439`) | **PASS** — 22 tables created (21 domain + `alembic_version`), 3 jobs / 5 candidates / 5 apps seeded |
 | Offline PostgreSQL DDL generation | `alembic upgrade head --sql` (`postgresql+psycopg://...`) | **PASS** — 22 `CREATE TABLE` statements (21 domain + `alembic_version`) |

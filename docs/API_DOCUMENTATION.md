@@ -51,8 +51,9 @@
 ### Organizations & Members (`/api/v1/organizations`, `/api/v1/members`)
 | Method | Path | Auth | Role | Status | Description |
 |---|---|---|---|---|---|
-| `GET` | `/organizations/current` | Bearer | Any | **Phase 1** | Get active organization settings |
-| `PATCH` | `/organizations/current` | Bearer | owner, admin | **Phase 1** | Update name, industry, timezone, currency, retention_days |
+| `GET` | `/organizations/current` | Bearer | Any | **Implemented** | Active org settings; custom SMTP metadata redacted for non-admin roles (`OrganizationSummary.for_role()`) |
+| `PATCH` | `/organizations/current` | Bearer | owner, admin | **Implemented** | Update org profile, `autopilot_enabled`, `email_sender_name`, `email_reply_to`, and encrypted custom SMTP settings (`403` for recruiter/interviewer) |
+| `POST` | `/organizations/current/email/test` | Bearer | owner, admin | **Implemented** | Send test email using resolved org config (`custom_smtp` → `platform_smtp` → `sandbox`; `403` for recruiter/interviewer) |
 | `GET` | `/members` | Bearer | Any | **Phase 1** | List organization members |
 | `GET` | `/members/invitations` | Bearer | owner, admin | **Phase 1** | List pending invitations |
 | `POST` | `/members/invitations` | Bearer | owner, admin | **Phase 1** | Create invitation (returns safe dev invite token once) |
@@ -145,7 +146,7 @@
 ### Candidate Communications (`/api/v1/communications`)
 | Method | Path | Auth | Role | Status | Description |
 |---|---|---|---|---|---|
-| `GET` | `/communications/email-config` | Bearer | owner, admin, recruiter | **Implemented** | Active email backend status (`sandbox` vs `smtp`, zero secrets exposed) |
+| `GET` | `/communications/email-config` | Bearer | owner, admin, recruiter | **Implemented** | Org-aware email status (`mode`: `custom_smtp` / `platform_smtp` / `sandbox`, `from_name`, `from_email`, `reply_to`; never exposes passwords or SMTP host) |
 | `GET` | `/communications` | Bearer | owner, admin, recruiter | **Implemented** | List org communication drafts (filter `application_id`, `comm_status`) |
 | `POST` | `/communications/draft` | Bearer | owner, admin, recruiter | **Implemented** | Generate editable draft via `LLMRouter` (`AITask.COMMUNICATION_DRAFT`, optional interview link) |
 | `PATCH` | `/communications/{comm_id}` | Bearer | owner, admin, recruiter | **Implemented** | Edit subject/body; resets approval so revised copy must be re-approved (`409` if locked) |

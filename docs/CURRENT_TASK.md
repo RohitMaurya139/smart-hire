@@ -1,83 +1,63 @@
 # Current Task — SmartHire
 
 > **Last Updated:** 2026-12-27
-> **Active Branch:** `master` (HEAD `e695321`, clean working tree prior to handover doc edits)
-> **Database Head:** Live Docker PostgreSQL 16.16 at **`d1e2f3a4b5c6 (head)`** (`127.0.0.1:5439`, 22 tables)
+> **Active Branch:** `master` (HEAD `24dffa1`; packaging + EC2/Vercel deploy config + handover docs ready to commit)
+> **Database Head:** **`d1e2f3a4b5c6 (head)`** (5 linear Alembic migrations)
 
 ---
 
 ## Last Completed Milestone
-**Phase 7 — AI Automation & Autopilot Upgrades (All 5/5 Items Complete & Verified):**
-1. Event-Driven Autopilot Pipeline (`AutopilotService`, `organizations.autopilot_enabled`)
-2. Bulk Resume Upload & Triage Queue (`BulkTriageService`, `POST /api/v1/resumes/bulk-upload`)
-3. Real Multi-Step LangGraph Recruiter Agent (`langgraph 1.3.6`, `ai_engine/workflows/agent_graph.py`)
-4. Semantic Talent Rediscovery (`TalentRediscoveryService`, `GET /api/v1/jobs/{job_id}/rediscover-candidates`)
-5. One-Click Real Email Sending (`EmailService`, `EMAIL_BACKEND=sandbox|smtp`, `POST /api/v1/communications/{id}/send`, `docs/SMTP_SETUP_GUIDE.md`)
+**Backend Packaging Fixes & Vercel + AWS EC2 Free Tier Deployment Config (`ADR-021`)** (following Phases 0–7 + Custom SMTP `ADR-019`/`ADR-020` in `24dffa1`):
+- Fixed `backend/pyproject.toml` (`[build-system]`, `packages.find = ["app*"]`, runtime `httpx`) and `backend/requirements.txt` (added missing `langgraph`).
+- Added root `.dockerignore`, updated `backend/Dockerfile` (`--proxy-headers`), and created `docker-compose.prod.yml`, `Caddyfile`, and `frontend/vercel.json`.
+- Expanded `docs/DEPLOYMENT_GUIDE.md` with the exact AWS EC2 Free Tier + Vercel runbook.
 
 ## Current Task
-**Per-Workspace Sender Name, Reply-To & Encrypted Custom SMTP (`ADR-019`) + AppShell / Comms UX Fixes**
+**AWS EC2 Free Tier + Vercel Deployment Execution**
 
 ## Current Task Status
-**Complete & Verified** — live PostgreSQL 16 migrated to `d1e2f3a4b5c6 (head)`.
+**Config & Runbook Complete — Waiting on External User Actions (Stop `next dev` for clean build check, commit, then provision EC2 + Vercel)**
 
 ## Completed Subtasks
-- Built `backend/app/core/crypto.py` (Fernet) and installed `cryptography==45.0.7`.
-- Added 9 per-org email/SMTP columns + Alembic migration `d1e2f3a4b5c6` (applied live on PostgreSQL 16).
-- Upgraded `email_service.py` (`custom_smtp` → `platform_smtp` with org name + `Reply-To` → `sandbox`, port `465` SSL support).
-- Added `POST /api/v1/organizations/current/email/test`, org-aware `GET /api/v1/communications/email-config`, and zero-leak `custom_smtp_password_set` boolean on `OrganizationSummary`.
-- Upgraded `/dashboard/settings` (full Sender Identity, Custom SMTP, Clear Password, Send Test Email) and `/dashboard/communications` (`Save & Approve` fix + org-aware sender banner).
-- Fixed sidebar invisible scrollbar, `h-16` navbar alignment, collapsible desktop icon rail, removed `P2–P5` badges, and added `/dashboard/how-to-use` HR guide page.
-- Verified `ruff` (`0` errors), `pytest` (`50 passed, 0 warnings in 42.34s`), and frontend `tsc --noEmit` (`0` errors).
-- Logged `docs/session-logs/019-workspace-custom-smtp-and-ui-polish.md`.
+- Restored full project state and re-verified baseline `ruff` + `pytest` (`51/51`, 0 warnings) + `alembic heads`/`history` (`d1e2f3a4b5c6`).
+- Identified and fixed two backend packaging bugs (`httpx` in `dev` instead of runtime `dependencies` in `backend/pyproject.toml`; missing `langgraph` in `backend/requirements.txt`; missing `[build-system]`/`packages.find` for `pip install ./backend`).
+- Added root `.dockerignore` (fixed missing root context ignore for `backend/Dockerfile`).
+- Updated `backend/Dockerfile` with `--proxy-headers` for Caddy TLS termination.
+- Added `docker-compose.prod.yml` (private Postgres 16 + FastAPI w/ persistent `smarthire_uploads` volume + Caddy HTTPS; only `80`/`443` exposed; outbound SMTP `587`/`465` open).
+- Added `Caddyfile` (`max_size 100MB`) and `frontend/vercel.json` (Next.js + baseline security headers).
+- Rewrote `docs/DEPLOYMENT_GUIDE.md` with the step-by-step Vercel + AWS EC2 Free Tier runbook (`$1` AWS Budgets alert, Security Group, `2 GB` swapfile, secret generation, backups, verification checklist).
+- Verified `docker compose -f docker-compose.prod.yml config --quiet` (exit `0`), `vercel.json`/`pyproject.toml`/`requirements.txt` sanity check, `ruff` (`0` errors), `test_phase6_hardening.py` (`5/5`), and `tsc --noEmit` (`0` errors).
+- Updated `docs/{PROJECT_PROGRESS,CURRENT_TASK,CHANGELOG,DECISIONS}.md` and logged `docs/session-logs/021-ec2-vercel-deploy-prep.md`.
 
-## Incomplete Subtasks (Intentionally Deferred / Open)
-- **Live manual QA in browser:** User just finished setting Gmail App Password and asked for run commands; live SMTP send test + browser walkthrough of Phase 7 features not yet confirmed back.
-- **Playwright E2E browser smoke suite:** Not yet implemented.
-- **Cookie + CSRF auth hardening:** JWT currently stored in `localStorage`; pre-commercial target is `HttpOnly; Secure; SameSite=Lax` cookies + CSRF token.
-- **Encrypted object storage:** Local disk `StorageBackend` should be swapped to free encrypted object storage (e.g., Cloudflare R2) before real production uploads.
-- **Online dependency security audit:** `pnpm audit` / `pip-audit` not yet run (offline sandbox).
-- **Live AI inference QA:** `AI_PROVIDER=mock` remains default in `.env` / code; live quality check with `groq` / `gemini` / `nvidia` pending user testing.
+## Incomplete Subtasks / External Actions Remaining
+- **Clean Next.js production build:** Blocked inside this session because an external `next dev` process actively rewrote `frontend/.next/` during `Collecting page data` (`Invariant: no direct app page entry found for /_not-found`). Stop `next dev` and run `pnpm.cmd --dir frontend run build` (`24` routes expected).
+- **Commit changes & push to GitHub** (user authorization required before commit/push).
+- **Live cloud provisioning (user account actions):** Launch AWS EC2 Free Tier + `$1` billing alert + Elastic IP + DNS `A` record, create server-only `.env`, boot `docker compose -f docker-compose.prod.yml up -d --build`, import `frontend/` on Vercel with `NEXT_PUBLIC_API_BASE_URL`, update Google Cloud OAuth callback URI, and test Custom SMTP end-to-end.
+- **Deferred backlog (`docs/TODO.md`):** Duplicate candidate detection (manual review), Playwright E2E, `HttpOnly` cookie + CSRF, Cloudflare R2 object storage, online dependency audit, untracking 7 legacy synthetic `.docx` files under `storage/`, inspecting Next.js dev overlay `"1 Issue"` badge.
 
-## Files Modified (During Handover + This Session)
-- `backend/app/services/candidate_service.py`
-- `backend/tests/test_phase7_autopilot.py`
-- `backend/tests/test_phase4_automation.py`
-- `docs/CURRENT_TASK.md`
-- `docs/PROJECT_PROGRESS.md`
-- `docs/CHANGELOG.md`
-- `docs/DECISIONS.md` (`ADR-018` from prior handover)
-- `docs/API_DOCUMENTATION.md` (from prior handover)
-- `docs/session-logs/017-session-close-handover.md` (from prior handover)
-- `docs/session-logs/018-candidate-create-autopilot-fix.md`
-
-*(All earlier application code through Phase 7 Item #5, SMTP guide, and UI fixes was already committed in `e695321`.)*
+## Files Created or Modified (This Session)
+- **Modified:** `backend/pyproject.toml`, `backend/requirements.txt`, `backend/Dockerfile`, `docs/DEPLOYMENT_GUIDE.md`, `docs/PROJECT_PROGRESS.md`, `docs/CURRENT_TASK.md`, `docs/CHANGELOG.md`, `docs/DECISIONS.md` (`ADR-021`).
+- **Created:** `.dockerignore`, `docker-compose.prod.yml`, `Caddyfile`, `frontend/vercel.json`, `docs/session-logs/021-ec2-vercel-deploy-prep.md`.
+- *(Also still uncommitted from prior handover: `docs/{API_DOCUMENTATION,DATABASE_SCHEMA,SECURITY_PRIVACY}.md`, `docs/session-logs/020-smtp-rbac-handover.md`.)*
 
 ## Tests Performed (Actual Results)
 | Check | Command | Result |
 |---|---|---|
-| Ruff lint | `backend\.venv\Scripts\ruff.exe check --config backend\pyproject.toml ai_engine backend scripts` | **PASS** — `0` errors |
-| Full pytest suite | `backend\.venv\Scripts\pytest.exe backend -v` | **PASS** — **49 passed, 0 warnings in 44.77s** |
-| Alembic heads | `alembic heads` (from `backend/`) | **PASS** — `c9d0e1f2a3b4 (head)` |
-| Frontend TypeScript strict check | Not re-run (backend/docs-only changes; last PASS `0` errors at handover) | *Skipped (no frontend edits)* |
-| Frontend production build | Verified prior at commit `e695321` | **PASS** — `23/23` static routes *(not re-run)* |
-
-## Known Issues
-1. **7 tracked synthetic `.docx` files under `storage/`:** Committed in `83ec5bb`, `44d0af6`, and `3fe4662` before `storage/` was added to `.gitignore`. Consider `git rm -r --cached storage/` during repo hygiene cleanup.
-2. **Next.js dev overlay `"1 Issue"` badge:** Seen in an earlier user screenshot on `localhost:3000`; root cause not yet inspected in browser devtools.
-3. **Windows host port conflicts:** Ports `5432` and `5433` are occupied on this host; Docker PostgreSQL runs on **`127.0.0.1:5439`** (`POSTGRES_PORT=5439`).
-4. **Windows sandbox / PowerShell quirks:** Use `npm.cmd`/`pnpm.cmd` (not `.ps1`), avoid `&&` in PowerShell 5.1, and do not run `next build` simultaneously while `next dev` is actively modifying `.next/`.
-5. **No live SMTP send test confirmed yet:** Mocked `smtplib` tests pass; real Gmail App Password inbox delivery awaits user's manual test after restarting `uvicorn`.
-6. **Docker daemon unreachable in sandbox:** `docker ps` exited with code `1` (no containers listed in this session).
+| Full backend pytest suite (baseline before packaging edits) | `backend\.venv\Scripts\pytest.exe backend -v` | **PASS** — **51 passed in 46.84s** (0 warnings) |
+| Ruff lint | `backend\.venv\Scripts\ruff.exe check --config backend\pyproject.toml ai_engine backend scripts` | **PASS** — `All checks passed!` (`0` errors) |
+| Hardening & Alembic round-trip pytest | `backend\.venv\Scripts\pytest.exe backend/tests/test_phase6_hardening.py -v` | **PASS** — **5 passed in 19.47s** (0 warnings) |
+| Production Compose schema validation | `docker compose -f docker-compose.prod.yml config --quiet` (dummy env vars) | **PASS** — `compose_exit=0` |
+| Packaging & JSON validation | Python `tomllib`/`json` check on `pyproject.toml`, `requirements.txt`, `vercel.json` | **PASS** — `httpx`, `langgraph`, `build-system`, `packages.find`, `vercel.json` verified |
+| Frontend TypeScript strict check | `pnpm.cmd --dir frontend run typecheck` | **PASS** — `0` errors |
+| Alembic head & history | `Set-Location backend; .venv\Scripts\alembic.exe heads; history --verbose` | **PASS** — `d1e2f3a4b5c6 (head)` |
+| Frontend production build | `pnpm.cmd --dir frontend run build` (twice, including after deleting `.next`) | **BLOCKED** — external `next dev` rewrote `frontend/.next/` mid-build (`Invariant: no direct app page entry found for /_not-found`); compilation (51s) & lint/typecheck passed |
 
 ## Exact Next Action
-1. Review and commit the pending handover docs + this Autopilot parity fix (`docs/`, `backend/`).
-2. Run SmartHire locally (Postgres on `5439`, `uvicorn` on `8000`, `pnpm.cmd --dir frontend dev` on `3000`) and complete **manual end-to-end QA**:
-   - Confirm `/dashboard/communications` shows **`Live SMTP enabled (...)`** and test sending an approved draft to your own inbox.
-   - Inspect and report the Next.js dev overlay `"1 Issue"` message if it still appears.
-   - Smoke-test Bulk Upload (`/dashboard/resumes`), Autopilot Kanban (`/dashboard/applications`), LangGraph trace (`/dashboard/assistant`), and Rediscover Talent (`/dashboard/jobs`).
-3. **Next code task (pre-commercial hardening):** Choose one milestone from `docs/TODO.md` — Playwright E2E browser smoke suite, `HttpOnly` cookie + CSRF migration, or optional cleanup of tracked `storage/*.docx` files.
-
-## Relevant Dependencies
-- **Runtime:** Python `3.12.6` (`backend/.venv`), `uv`, Node `24.11.1`, `pnpm.cmd 10.17.1`, Docker Desktop `29.6.2` (`postgres:16-alpine` running on `127.0.0.1:5439`).
-- **Key Added Packages:** `recharts 3.11.3` (frontend), `langgraph 1.3.6` (backend, pulls `httpx2`).
-- **Secrets (local `.env` only, never commit):** Gemini/Groq/NVIDIA API keys, Google OAuth client ID/secret, Gmail SMTP App Password, PostgreSQL `DATABASE_URL` on port `5439`.
+1. Stop your running `next dev` terminal and run:
+   ```powershell
+   Remove-Item -Recurse -Force frontend\.next
+   pnpm.cmd --dir frontend run build
+   ```
+   Confirm `24` routes build cleanly.
+2. Optionally inspect/untrack the 7 legacy synthetic `.docx` files under `storage/` (`git rm -r --cached storage/`), then review, commit, and push the deployment prep changes.
+3. Follow [docs/DEPLOYMENT_GUIDE.md](./DEPLOYMENT_GUIDE.md) Section 3 to launch AWS EC2 Free Tier + Caddy HTTPS (`docker-compose.prod.yml`) and connect Vercel (`frontend/`).

@@ -36,6 +36,7 @@
 - All secrets loaded from environment variables (`.env` locally, gitignored).
 - `.env.example` contains placeholder values only.
 - AI provider API keys exist **exclusively** in backend/ai_engine environments — never prefixed with `NEXT_PUBLIC_`.
+- Per-workspace Custom SMTP passwords (`organizations.custom_smtp_password_encrypted`) are encrypted at rest with **Fernet** (`backend/app/core/crypto.py`, optional `SMTP_ENCRYPTION_KEY`), never returned in API responses (only `custom_smtp_password_set: bool`), never logged in `activity_logs`, and **restricted strictly to `owner` and `admin`** for both writes (`PATCH /organizations/current`, `POST /organizations/current/email/test`) and metadata reads (`OrganizationSummary.for_role()` redacts host/username/from/password_set for `recruiter` and `interviewer`).
 - CORS restricted to explicit `CORS_ORIGINS` list (default `http://localhost:3000`).
 - Error handlers return sanitized messages without stack traces, SQL fragments, or PII in production mode.
 

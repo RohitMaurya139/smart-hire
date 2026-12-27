@@ -1,0 +1,20 @@
+# ==============================================================================
+# SmartHire — Caddy Reverse Proxy (Automatic Let's Encrypt HTTPS)
+# Set API_DOMAIN in EC2 `.env` (must point its DNS A record to EC2 Elastic IP).
+# ==============================================================================
+
+{$API_DOMAIN} {
+	encode zstd gzip
+
+	# Allow bulk resume batches (up to 50 PDF/DOCX files) while blocking oversized payloads.
+	request_body {
+		max_size 100MB
+	}
+
+	reverse_proxy backend:8000
+
+	log {
+		output stdout
+		format console
+	}
+}

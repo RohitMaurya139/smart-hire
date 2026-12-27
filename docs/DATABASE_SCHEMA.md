@@ -56,6 +56,16 @@ erDiagram
         string default_timezone
         string default_currency
         int retention_days
+        boolean autopilot_enabled
+        string email_sender_name
+        string email_reply_to
+        boolean custom_smtp_enabled
+        string custom_smtp_host
+        int custom_smtp_port
+        string custom_smtp_username
+        text custom_smtp_password_encrypted
+        string custom_smtp_from_email
+        boolean custom_smtp_use_tls
         boolean is_active
         timestamp created_at
         timestamp updated_at
