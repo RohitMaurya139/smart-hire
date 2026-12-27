@@ -3,6 +3,7 @@ from __future__ import annotations
 import re
 from datetime import datetime
 
+from app.permissions.roles import ADMIN_ROLES
 from app.schemas.common import ORMBaseSchema
 from pydantic import BaseModel, EmailStr, Field, field_validator
 
@@ -72,6 +73,32 @@ class OrganizationSummary(ORMBaseSchema):
     default_currency: str
     retention_days: int
     autopilot_enabled: bool = True
+    email_sender_name: str | None = None
+    email_reply_to: str | None = None
+    custom_smtp_enabled: bool = False
+    custom_smtp_host: str | None = None
+    custom_smtp_port: int = 587
+    custom_smtp_username: str | None = None
+    custom_smtp_from_email: str | None = None
+    custom_smtp_use_tls: bool = True
+    custom_smtp_password_set: bool = False
+
+    @classmethod
+    def for_role(cls, org: object, role: str) -> OrganizationSummary:
+        """Return org summary with custom SMTP configuration visible ONLY to Owner/Admin."""
+        summary = cls.model_validate(org)
+        if role not in ADMIN_ROLES:
+            return summary.model_copy(
+                update={
+                    "custom_smtp_host": None,
+                    "custom_smtp_port": 587,
+                    "custom_smtp_username": None,
+                    "custom_smtp_from_email": None,
+                    "custom_smtp_use_tls": True,
+                    "custom_smtp_password_set": False,
+                }
+            )
+        return summary
 
 
 class MembershipSummary(BaseModel):

@@ -136,3 +136,23 @@
 - **Rationale:** Hardens the API for staging/free-tier deployment without introducing paid Redis or breaking local SQLite workflows.
 - **Alternatives Considered:** Redis-backed `slowapi` (deferred until horizontal multi-replica scaling is needed). Migrating browser auth from `localStorage` to `HttpOnly` cookies + CSRF token (documented as a pre-commercial follow-up in `docs/DEPLOYMENT_GUIDE.md` so cross-origin local dev stays simple).
 - **Consequences:** Security headers, rate limiting (`429` + `Retry-After`), production secret safety, and full Alembic `upgrade`/`downgrade`/`upgrade` round-trips are all verified automatically in `pytest`.
+
+## ADR-018 — Phase 7 Automation Stack: LangGraph, Portable JSON Embeddings & Stdlib SMTP
+- **Date:** 2026-12-27
+- **Status:** Accepted
+- **Decision:**
+  1. Adopt `langgraph` (`1.3.6`, MIT, ₹0) for stateful multi-step recruiter agent orchestration (`ai_engine/workflows/agent_graph.py`) with strictly allowlisted, server-scoped backend tools and a mandatory human-confirmation guardrail.
+  2. Store job and candidate embedding vectors as portable `JSON` columns (`embedding_vector`, `embedding_model`) computed lazily via `ai_engine/embeddings.py` + pure-Python `cosine_similarity()`.
+  3. Use Python stdlib `smtplib` + `email.message.EmailMessage` (`EMAIL_BACKEND=sandbox|smtp`, defaulting to `sandbox`) for 1-click email sending strictly after human approval.
+  4. Parameterize Docker host port in `docker-compose.yml` via `${POSTGRES_PORT:-5432}` to avoid conflicts with native Windows PostgreSQL services.
+- **Rationale:** Delivers genuine end-to-end automation (autopilot pipeline, bulk triage, multi-step LangGraph agent, semantic talent rediscovery, real email delivery) at ₹0 while keeping SQLite tests and PostgreSQL 16 production schemas unified without requiring `pgvector`, Redis, or paid email SaaS.
+- **Alternatives Considered:** Requiring `pgvector` extension immediately (deferred until org candidate pools reach tens of thousands), paid Resend/SendGrid tiers (rejected under ₹0 budget rule).
+- **Consequences:** All 49 backend tests run cleanly offline in `mock`/`sandbox` mode with zero warnings; live Gmail SMTP and live Gemini/Groq/NVIDIA models plug in purely via backend `.env`.
+
+## ADR-019 — Per-Workspace Email Sender Identity & Fernet-Encrypted Custom SMTP
+- **Date:** 2026-12-27
+- **Status:** Accepted
+- **Decision:** Add `cryptography` (`45.0.7`, Apache-2.0/BSD, ₹0) and store per-organization outbound email settings on `organizations` (`email_sender_name`, `email_reply_to`, `custom_smtp_*`, `custom_smtp_password_encrypted`; Alembic migration `d1e2f3a4b5c6`). Encrypt custom SMTP passwords at rest via Fernet (`backend/app/core/crypto.py`, optional `SMTP_ENCRYPTION_KEY` env var with deterministic dev/test derivation from `JWT_SECRET_KEY`). Resolve outbound config in priority order: `custom_smtp` → `platform_smtp` (with workspace display name + `Reply-To`) → `sandbox`.
+- **Rationale:** Real B2B SaaS customers do not want emails sent solely from a shared platform address, and email providers reject spoofed `From:` headers (SPF/DKIM/DMARC). Combining custom display name + `Reply-To` with optional encrypted per-workspace SMTP solves exact-sender delivery at ₹0 without requiring DNS verification or restricted Google `gmail.send` OAuth scope verification.
+- **Alternatives Considered:** Sending with arbitrary spoofed `From:` headers (rejected — fails SPF/DKIM/DMARC and lands in spam), paid transactional providers (rejected under ₹0 constraint), Gmail `gmail.send` OAuth scope (deferred — restricted scope requires Google verification for public users).
+- **Consequences:** Passwords are never returned by APIs (only `custom_smtp_password_set: bool`), never logged, and cleared explicitly via `clear_custom_smtp_password=True`. Live `POST /api/v1/organizations/current/email/test` lets Owners/Admins verify credentials before emailing candidates.

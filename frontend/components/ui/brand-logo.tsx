@@ -16,12 +16,14 @@ export function BrandLogo({
   variant = "light",
   subtitle,
   showTagline = false,
+  iconOnly = false,
   className,
 }: {
   size?: "sm" | "md" | "lg";
   variant?: "lockup" | "light" | "dark";
   subtitle?: string;
   showTagline?: boolean;
+  iconOnly?: boolean;
   className?: string;
 }) {
   if (variant === "lockup") {
@@ -77,27 +79,29 @@ export function BrandLogo({
         <rect x="46" y="10" width="8" height="8" rx="2" fill="#B79A62" />
         <rect x="34" y="28" width="12" height="8" fill={primaryMarkFill} />
       </svg>
-      <span className="min-w-0 leading-none">
-        <span
-          className={cn(
-            "block font-semibold tracking-[-0.025em]",
-            wordmarkClass,
-            wordmarkColor
-          )}
-        >
-          SmartHire
-        </span>
-        {(subtitle || showTagline) && (
+      {!iconOnly && (
+        <span className="min-w-0 leading-none">
           <span
             className={cn(
-              "mt-0.5 block truncate text-[11px] font-medium",
-              subColor
+              "block font-semibold tracking-[-0.025em]",
+              wordmarkClass,
+              wordmarkColor
             )}
           >
-            {subtitle ?? "Hire Smarter. Grow Faster."}
+            SmartHire
           </span>
-        )}
-      </span>
+          {(subtitle || showTagline) && (
+            <span
+              className={cn(
+                "mt-0.5 block truncate text-[11px] font-medium",
+                subColor
+              )}
+            >
+              {subtitle ?? "Hire Smarter. Grow Faster."}
+            </span>
+          )}
+        </span>
+      )}
     </span>
   );
 }

@@ -18,6 +18,7 @@ from app.schemas.candidate import (
     CandidateUpdateRequest,
 )
 from app.schemas.common import PaginatedResponse
+from app.services.autopilot_service import AutopilotService
 from sqlalchemy.orm import Session
 
 
@@ -206,6 +207,7 @@ class CandidateService:
         self.db.add(candidate)
         self.db.flush()
 
+        created_app_id: str | None = None
         if payload.job_id:
             job = self.job_repo.get_by_id(org_id, payload.job_id)
             if not job:
@@ -219,6 +221,8 @@ class CandidateService:
                 stage_updated_by_id=actor_user_id,
             )
             self.db.add(app)
+            self.db.flush()
+            created_app_id = app.id
 
         self.audit_repo.log(
             organization_id=org_id,
@@ -229,6 +233,12 @@ class CandidateService:
             metadata={"source": candidate.source, "linked_job": bool(payload.job_id)},
         )
         self.db.commit()
+        if created_app_id:
+            AutopilotService(self.db).on_application_received(
+                org_id=org_id,
+                application_id=created_app_id,
+                actor_user_id=actor_user_id,
+            )
         return self.get_candidate(org_id=org_id, actor_role=actor_role, candidate_id=candidate.id)
 
     def update_candidate(

@@ -160,7 +160,10 @@ def test_communications_approval_gate_audit_and_tenant_isolation(client: TestCli
 
     # Delete allowed for owner/admin in Org A
     assert client.delete(f"/api/v1/communications/{comm_id}", headers=headers_a).status_code == 204
-    assert client.get("/api/v1/communications", headers=headers_a).json() == []
+    remaining_ids = [
+        item["id"] for item in client.get("/api/v1/communications", headers=headers_a).json()
+    ]
+    assert comm_id not in remaining_ids
 
 
 def test_interview_reschedule_and_status_update(client: TestClient) -> None:

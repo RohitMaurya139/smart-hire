@@ -107,6 +107,9 @@ class Settings(BaseSettings):
     smtp_from_email: str = ""
     smtp_from_name: str = "SmartHire"
     smtp_use_tls: bool = True
+    # Dedicated Fernet key for encrypting per-workspace custom SMTP passwords at rest.
+    # Leave blank in local dev to derive deterministically from JWT_SECRET_KEY.
+    smtp_encryption_key: str = ""
 
     @property
     def smtp_configured(self) -> bool:

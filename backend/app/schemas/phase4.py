@@ -46,5 +46,8 @@ class CommunicationResponse(BaseModel):
 
 class EmailConfigStatusResponse(BaseModel):
     email_backend: str
+    mode: str = "sandbox"  # "custom_smtp" | "platform_smtp" | "sandbox"
     smtp_configured: bool
     from_email: str | None = None
+    from_name: str = "SmartHire"
+    reply_to: str | None = None

@@ -1,8 +1,8 @@
 # Project Progress — SmartHire
 
 > **Last Updated:** 2026-12-27
-> **Current Phase:** **ALL Phases 0–7 Complete & Verified**
-> **Overall Status:** SmartHire's full roadmap (including all 5 Phase 7 AI Automation & Autopilot upgrades) is complete and verified! `49/49` backend tests (0 warnings), `0` ruff errors, live PostgreSQL 16 at `c9d0e1f2a3b4`, and `23/23` Next.js 15.5.31 static routes all pass.
+> **Current Phase:** **ALL Phases 0–7 Complete & Verified — Session Handover Saved**
+> **Overall Status:** All Phase 0–7 core milestones and all 5 Phase 7 automation upgrades are committed (`e695321`) and verified! Single-run `49/49` backend tests (0 warnings), `0` ruff errors, `0` TS errors, live PostgreSQL 16 at `c9d0e1f2a3b4 (head)`, and `23/23` Next.js 15.5.31 static routes.
 
 ---
 
@@ -142,9 +142,30 @@
   - Added Autopilot summary toast in `/dashboard/applications` and toggle in `/dashboard/settings`.
   - Added `backend/tests/test_phase7_autopilot.py` and logged `docs/session-logs/012-phase7-autopilot-pipeline.md`.
 
+- **Session Close Polish, Guides & Handover (2026-12-27):**
+  - Added `docs/SMTP_SETUP_GUIDE.md` (linked from `README.md`), fixed `.env.example` Docker Postgres credentials (`hireflow` / `hireflow_dev_password` / `hireflow_ai`), added **Built by Rohit Maurya** portfolio link (`https://rm-portfolio-zeta.vercel.app/`) to both footers, removed generic hero eyebrow pill from `frontend/app/page.tsx`, and fixed transparent navbar (`bg-[#F5F1E8]/92` → solid `bg-white` in `navbar.tsx` & `app-shell.tsx`).
+  - Logged handover report in `docs/session-logs/017-session-close-handover.md` and recorded `ADR-018`.
+
+- **Per-Workspace Sender Name, Reply-To & Encrypted Custom SMTP (`ADR-019`, 2026-12-27):**
+  - Installed `cryptography==45.0.7` (`backend/pyproject.toml`, `backend/requirements.txt`) and added `backend/app/core/crypto.py` (Fernet encryption, optional `SMTP_ENCRYPTION_KEY`).
+  - Added 9 columns to `organizations` (`email_sender_name`, `email_reply_to`, `custom_smtp_enabled`, `custom_smtp_host`, `custom_smtp_port`, `custom_smtp_username`, `custom_smtp_password_encrypted`, `custom_smtp_from_email`, `custom_smtp_use_tls`) + Alembic migration `d1e2f3a4b5c6` (**applied live on PostgreSQL 16!**).
+  - Upgraded `backend/app/services/email_service.py` with `resolve_org_email_config()` (`custom_smtp` → `platform_smtp` with org display name + `Reply-To` → `sandbox`) and automatic `SMTP_SSL` for port `465`.
+  - Added `POST /api/v1/organizations/current/email/test` (Owner/Admin) and org-aware `GET /api/v1/communications/email-config`; ensured passwords are never returned or logged.
+  - Upgraded `/dashboard/settings` (Email Sender Identity & Custom SMTP card + **Send Test Email**) and `/dashboard/communications` (org-aware banner + fixed unsaved-edits bug via 1-click **`Save & Approve`** and disabled stale sends).
+- **AppShell Polish & HR Onboarding Guide (2026-12-27):**
+  - Fixed sidebar/navbar `h-16` alignment (`shrink-0`, `min-h-0`), added invisible `.scrollbar-none` scrollbar, added persistent collapsible desktop sidebar icon rail (`PanelLeftClose`/`PanelLeftOpen` + `BrandLogo iconOnly`), removed `P2`/`P3`/`P4`/`P5` badges, and added searchable `/dashboard/how-to-use` HR handbook tab.
+  - Seeded 5 published job openings with structured requirements inside `Newgen Technology pvt. ltd` workspace via `JobService.create_job()` (total 6 jobs).
+  - Logged `docs/session-logs/019-workspace-custom-smtp-and-ui-polish.md`.
+
+- **Candidate Creation Autopilot Parity Fix (2026-12-27):**
+  - Wired `AutopilotService(self.db).on_application_received(...)` into `CandidateService.create_candidate()` whenever `payload.job_id` is provided (flushing `Application` to obtain `created_app_id`, committing first, matching `ApplicationService.create_application()`), with no breaking change to `CandidateResponse`.
+  - Updated `backend/tests/test_phase7_autopilot.py` (verifies auto-match + confirmation draft when `autopilot_enabled=True`, and zero auto-match / zero comms when `autopilot_enabled=False`) and `backend/tests/test_phase4_automation.py` (checks deleted `comm_id` is absent rather than asserting entire org comms list is empty).
+  - Re-ran full `ruff` (`0` errors) and `pytest` (`49 passed, 0 warnings in 44.77s`).
+  - Logged `docs/session-logs/018-candidate-create-autopilot-fix.md`.
+
 ## Currently Being Developed
 
-- None actively executing — **all roadmap Phases 0–6 core milestones are complete & verified.** See [`CURRENT_TASK.md`](./CURRENT_TASK.md) for pre-commercial follow-ups.
+- None — session closed cleanly for handover. See [`CURRENT_TASK.md`](./CURRENT_TASK.md).
 
 ## Pending Tasks
 
@@ -157,17 +178,20 @@
 
 ## Known Issues / Environment Notes
 
+- 7 synthetic `.docx` test artifacts under `storage/` remain tracked in Git from earlier commits (`83ec5bb`, `44d0af6`, `3fe4662`) before `storage/` was added to `.gitignore`. Untracking them requires explicit cleanup (`git rm -r --cached storage/`).
+- Next.js dev overlay showed `"1 Issue"` in a prior user screenshot; not yet inspected in browser devtools.
+- Live Gmail SMTP inbox delivery and browser E2E walkthrough await manual user testing after restarting `uvicorn`.
 - `email-validator` enforces RFC 6761 and rejects `.local` / `.invalid` synthetic domains; all tests and `scripts/seed_dev.py` use RFC 2606 `example.com` addresses instead.
-- `fastapi.testclient` emits a `StarletteDeprecationWarning` regarding `httpx` vs `httpx2` (non-blocking, tests pass).
-- No local `psql` CLI installed; Docker Desktop (`29.6.2`) is installed for PostgreSQL 16. Local smoke runs default to SQLite when `DATABASE_URL` is omitted.
+- Windows host listeners occupy ports `5432` and `5433`; Docker Compose PostgreSQL 16 runs on **`127.0.0.1:5439`** via `${POSTGRES_PORT:-5432}`.
 - PowerShell execution policy blocks `.ps1` shims for `npm`/`pnpm`; use `npm.cmd`/`pnpm.cmd`.
-- Automated checks not yet executed: PostgreSQL live migration check (Docker daemon not started in sandbox) and Playwright browser E2E tests.
+- Avoid running `next build` simultaneously with an active `next dev` server sharing `.next/`.
 
 ## Tests Completed
 
 | Check | Command | Result |
 |---|---|---|
-| Backend unit, API, RBAC, tenant isolation, multi-LLM, discovery, embeddings, OAuth, Phases 2–7 & Alembic round-trip tests | `backend\.venv\Scripts\pytest.exe backend -v` | **PASS** — 49 passed, 0 warnings (full run 48/49 + `test_phase7_email_sending.py` 2/2 after fix) |
+| Backend unit, API, RBAC, tenant isolation, multi-LLM, discovery, embeddings, OAuth, Phases 2–7, custom SMTP & Alembic round-trip tests | `backend\.venv\Scripts\pytest.exe backend -v` | **PASS** — **50 passed, 0 warnings in 42.34s** |
+| Live PostgreSQL 16 Alembic revision | `alembic current` (from `backend/`) | **PASS** — `d1e2f3a4b5c6 (head)` |
 | Live Docker PostgreSQL 16.16 migration & seed | `alembic upgrade head → downgrade base → upgrade head` + `seed_dev.py` (`127.0.0.1:5439`) | **PASS** — 22 tables created (21 domain + `alembic_version`), 3 jobs / 5 candidates / 5 apps seeded |
 | Offline PostgreSQL DDL generation | `alembic upgrade head --sql` (`postgresql+psycopg://...`) | **PASS** — 22 `CREATE TABLE` statements (21 domain + `alembic_version`) |
 | Python lint & formatting | `backend\.venv\Scripts\ruff.exe check --config backend\pyproject.toml ai_engine backend scripts` | **PASS** — All checks passed (0 errors) |

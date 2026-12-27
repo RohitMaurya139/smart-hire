@@ -51,7 +51,7 @@ class AuthService:
         memberships = self.org_repo.list_memberships_for_user(user.id)
         return AuthContextResponse(
             user=UserSummary.model_validate(user),
-            organization=OrganizationSummary.model_validate(organization),
+            organization=OrganizationSummary.for_role(organization, role),
             role=role,
             memberships=[
                 MembershipSummary(

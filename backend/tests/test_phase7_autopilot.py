@@ -97,6 +97,17 @@ def test_stage_transitions_trigger_idempotent_autopilot_and_respect_toggle(
     ).json()
     app_id = cand["applications"][0]["id"]
 
+    # 0. Candidate creation with job_id triggered Autopilot (auto-match + confirmation draft)
+    init_matches = client.get(f"/api/v1/matching/applications/{app_id}", headers=headers_a)
+    assert init_matches.status_code == 200
+    assert len(init_matches.json()) == 1
+    init_comms = client.get(
+        f"/api/v1/communications?application_id={app_id}", headers=headers_a
+    ).json()
+    assert len(init_comms) == 1
+    assert init_comms[0]["comm_type"] == "application_confirmation"
+    assert init_comms[0]["status"] == "draft"
+
     # 1. Move to interview -> creates round + unapproved questions + invite draft
     iv_stage = client.patch(
         f"/api/v1/applications/{app_id}/stage",
@@ -179,3 +190,10 @@ def test_stage_transitions_trigger_idempotent_autopilot_and_respect_toggle(
     assert manual_res.status_code == 200
     assert manual_res.json()["autopilot_actions"] == []
     assert len(client.get("/api/v1/interviews", headers=headers_a).json()) == 1
+    assert (
+        client.get(f"/api/v1/matching/applications/{app2_id}", headers=headers_a).json() == []
+    )
+    assert (
+        client.get(f"/api/v1/communications?application_id={app2_id}", headers=headers_a).json()
+        == []
+    )

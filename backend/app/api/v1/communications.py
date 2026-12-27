@@ -22,7 +22,10 @@ def get_email_config(
     db: Session = Depends(get_db),
 ) -> EmailConfigStatusResponse:
     """Return active email backend status (sandbox vs smtp) without exposing credentials."""
-    return CommunicationService(db).get_email_config_status(actor_role=ctx.role)
+    return CommunicationService(db).get_email_config_status(
+        org_id=ctx.organization.id,
+        actor_role=ctx.role,
+    )
 
 
 @router.get("", response_model=list[CommunicationResponse])

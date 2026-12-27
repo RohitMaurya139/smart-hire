@@ -39,6 +39,15 @@ export interface OrganizationSummary {
   default_currency: string;
   retention_days: number;
   autopilot_enabled?: boolean;
+  email_sender_name?: string | null;
+  email_reply_to?: string | null;
+  custom_smtp_enabled?: boolean;
+  custom_smtp_host?: string | null;
+  custom_smtp_port?: number;
+  custom_smtp_username?: string | null;
+  custom_smtp_from_email?: string | null;
+  custom_smtp_use_tls?: boolean;
+  custom_smtp_password_set?: boolean;
 }
 
 export interface AuthContext {
@@ -233,8 +242,11 @@ export interface CommunicationItem {
 
 export interface EmailConfigStatus {
   email_backend: string;
+  mode?: "custom_smtp" | "platform_smtp" | "sandbox";
   smtp_configured: boolean;
   from_email: string | null;
+  from_name?: string;
+  reply_to?: string | null;
 }
 
 export interface DetailedAnalytics {

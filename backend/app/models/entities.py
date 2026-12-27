@@ -66,7 +66,20 @@ class Organization(Base, UUIDPrimaryKeyMixin, TimestampMixin):
     default_currency: Mapped[str] = mapped_column(String(8), default="INR", nullable=False)
     retention_days: Mapped[int] = mapped_column(Integer, default=365, nullable=False)
     autopilot_enabled: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    email_sender_name: Mapped[str | None] = mapped_column(String(120), nullable=True)
+    email_reply_to: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    custom_smtp_enabled: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    custom_smtp_host: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    custom_smtp_port: Mapped[int] = mapped_column(Integer, default=587, nullable=False)
+    custom_smtp_username: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    custom_smtp_password_encrypted: Mapped[str | None] = mapped_column(Text, nullable=True)
+    custom_smtp_from_email: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    custom_smtp_use_tls: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
     is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+
+    @property
+    def custom_smtp_password_set(self) -> bool:
+        return bool(self.custom_smtp_password_encrypted)
 
     members: Mapped[list[OrganizationMember]] = relationship(
         back_populates="organization",

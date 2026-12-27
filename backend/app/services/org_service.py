@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from datetime import timedelta
 
+from app.core.crypto import encrypt_secret
 from app.core.exceptions import BadRequestError, NotFoundError
 from app.core.security import generate_invite_token
 from app.db.base import utc_now
@@ -17,7 +18,9 @@ from app.schemas.organization import (
     MemberResponse,
     MemberRoleUpdateRequest,
     OrganizationUpdateRequest,
+    TestEmailResponse,
 )
+from app.services.email_service import resolve_org_email_config, send_candidate_email
 from sqlalchemy.orm import Session
 
 
@@ -44,8 +47,38 @@ class OrganizationService:
         require_role(actor_role, ADMIN_ROLES)
         org = self.get_current(org_id)
         updates = payload.model_dump(exclude_unset=True)
+        changed_fields: list[str] = []
+
+        # Handle explicit password & optional-email clearing safely
+        clear_password = bool(updates.pop("clear_custom_smtp_password", False))
+        clear_reply_to = bool(updates.pop("clear_email_reply_to", False))
+        clear_from_email = bool(updates.pop("clear_custom_smtp_from_email", False))
+        raw_password = updates.pop("custom_smtp_password", None)
+
         for field, value in updates.items():
-            setattr(org, field, value.strip() if isinstance(value, str) else value)
+            if isinstance(value, str):
+                cleaned = value.strip()
+                if field in ("email_sender_name", "custom_smtp_host", "custom_smtp_username"):
+                    setattr(org, field, cleaned or None)
+                else:
+                    setattr(org, field, cleaned)
+            else:
+                setattr(org, field, value)
+            changed_fields.append(field)
+
+        if clear_reply_to:
+            org.email_reply_to = None
+            changed_fields.append("email_reply_to")
+        if clear_from_email:
+            org.custom_smtp_from_email = None
+            changed_fields.append("custom_smtp_from_email")
+
+        if clear_password:
+            org.custom_smtp_password_encrypted = None
+            changed_fields.append("custom_smtp_password_cleared")
+        elif isinstance(raw_password, str) and raw_password.strip():
+            org.custom_smtp_password_encrypted = encrypt_secret(raw_password.strip())
+            changed_fields.append("custom_smtp_password_updated")
 
         self.audit_repo.log(
             organization_id=org_id,
@@ -53,11 +86,54 @@ class OrganizationService:
             entity_type="organization",
             entity_id=org_id,
             action="organization_updated",
-            metadata={"fields": sorted(updates.keys())},
+            metadata={"fields": sorted(set(changed_fields))},
         )
         self.db.commit()
         self.db.refresh(org)
         return org
+
+    def send_test_email(
+        self,
+        *,
+        org_id: str,
+        actor_user_id: str,
+        actor_role: str,
+        to_email: str,
+    ) -> TestEmailResponse:
+        require_role(actor_role, ADMIN_ROLES)
+        org = self.get_current(org_id)
+        resolved = resolve_org_email_config(org)
+        result = send_candidate_email(
+            to_email=to_email,
+            subject=f"Test Email from {resolved.from_name}",
+            body_text=(
+                f"Hello,\n\n"
+                f"This is a test email from your SmartHire workspace ({org.name}).\n"
+                f"Sender mode: {resolved.mode}\n"
+                f"Display name: {resolved.from_name}\n"
+                f"Reply-To: {resolved.reply_to or 'Not set'}\n\n"
+                "If you received this message, your workspace email configuration is working."
+            ),
+            organization=org,
+        )
+        self.audit_repo.log(
+            organization_id=org_id,
+            actor_user_id=actor_user_id,
+            entity_type="organization",
+            entity_id=org_id,
+            action="email_test_sent" if result.ok else "email_test_failed",
+            metadata={"mode": result.mode, "status": result.status},
+        )
+        self.db.commit()
+        return TestEmailResponse(
+            ok=result.ok,
+            status=result.status,
+            mode=result.mode,
+            from_name=resolved.from_name,
+            from_email=resolved.from_email,
+            reply_to=resolved.reply_to,
+            error_summary=result.error_summary,
+        )
 
     def list_members(self, org_id: str) -> list[MemberResponse]:
         members = self.org_repo.list_members(org_id)

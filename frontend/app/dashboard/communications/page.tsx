@@ -173,14 +173,36 @@ function CommunicationsWorkspace() {
     setError(null);
     setFeedback(null);
     try {
+      const hasEdits =
+        editSubject !== selected.subject || editBody !== selected.body_draft;
+      if (hasEdits) {
+        const saved = await apiRequest<CommunicationItem>(
+          `/communications/${selected.id}`,
+          {
+            method: "PATCH",
+            body: { subject: editSubject, body_draft: editBody },
+          }
+        );
+        setComms((prev) => prev.map((c) => (c.id === saved.id ? saved : c)));
+      }
       const updated = await apiRequest<CommunicationItem>(
         `/communications/${selected.id}/approve`,
         { method: "POST" }
       );
       setComms((prev) => prev.map((c) => (c.id === updated.id ? updated : c)));
       selectComm(updated);
+      const isLiveSmtp =
+        emailConfig?.mode === "custom_smtp" ||
+        emailConfig?.mode === "platform_smtp" ||
+        (emailConfig?.email_backend === "smtp" && emailConfig.smtp_configured);
       setFeedback(
-        "Draft approved by human reviewer. You can now copy or log a sandbox send."
+        hasEdits
+          ? isLiveSmtp
+            ? "Edits saved and draft approved. Ready to send via SMTP."
+            : "Edits saved and draft approved. Ready to copy or send (sandbox)."
+          : isLiveSmtp
+          ? "Draft approved by human reviewer. Ready to send via SMTP."
+          : "Draft approved by human reviewer. Ready to copy or send (sandbox)."
       );
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "Approval failed.");
@@ -191,6 +213,12 @@ function CommunicationsWorkspace() {
 
   const handleSendApproved = async () => {
     if (!selected) return;
+    if (editSubject !== selected.subject || editBody !== selected.body_draft) {
+      setError(
+        "You have unsaved edits. Click 'Save & Approve' first so your updated email is sent."
+      );
+      return;
+    }
     setBusy(true);
     setError(null);
     setFeedback(null);
@@ -270,17 +298,24 @@ function CommunicationsWorkspace() {
     }
   };
 
-  const canDeliver =
-    selected &&
-    (selected.status === "approved" ||
-      selected.status === "copied" ||
-      selected.status === "failed" ||
-      selected.status === "sent_sandbox");
   const isLocked =
     selected &&
     (selected.status === "sent_sandbox" ||
       selected.status === "sent" ||
       selected.status === "cancelled");
+  const hasUnsavedEdits = Boolean(
+    selected &&
+      !isLocked &&
+      (editSubject !== selected.subject || editBody !== selected.body_draft)
+  );
+  const canDeliver = Boolean(
+    selected &&
+      !hasUnsavedEdits &&
+      (selected.status === "approved" ||
+        selected.status === "copied" ||
+        selected.status === "failed" ||
+        selected.status === "sent_sandbox")
+  );
 
   return (
     <div className="space-y-6">
@@ -291,7 +326,7 @@ function CommunicationsWorkspace() {
           </h1>
           <p className="mt-0.5 text-sm text-[#63716A]">
             Draft confirmations, interview invites, reminders, and updates.
-            Human approval is mandatory before copying or sandbox logging.
+            Human approval is mandatory before copying or sending.
           </p>
         </div>
         <Select
@@ -314,15 +349,13 @@ function CommunicationsWorkspace() {
       </div>
 
       <Alert
-        tone={
-          emailConfig?.email_backend === "smtp" && emailConfig.smtp_configured
-            ? "success"
-            : "info"
-        }
+        tone={emailConfig?.smtp_configured ? "success" : "info"}
         message={
-          emailConfig?.email_backend === "smtp" && emailConfig.smtp_configured
-            ? `Live SMTP enabled (${emailConfig.from_email}). Human approval is strictly required before every send.`
-            : "Local sandbox mode (₹0): SmartHire never auto-sends external emails. Configure EMAIL_BACKEND=smtp + Gmail App Password in backend .env to enable 1-click real delivery after approval."
+          emailConfig?.mode === "custom_smtp"
+            ? `Custom SMTP active: "${emailConfig.from_name ?? "Workspace"}" <${emailConfig.from_email ?? ""}>${emailConfig.reply_to ? ` · Reply-To: ${emailConfig.reply_to}` : ""}. Human approval is strictly required before every send.`
+            : emailConfig?.smtp_configured
+            ? `Platform SMTP active: "${emailConfig.from_name ?? "SmartHire"}" via <${emailConfig.from_email ?? ""}>${emailConfig.reply_to ? ` · Replies go to ${emailConfig.reply_to}` : ""}. Configure Custom SMTP in Settings to send from your own address.`
+            : "Local sandbox mode (₹0): SmartHire never auto-sends external emails. Add your own SMTP credentials in Settings (or platform .env) to enable real delivery after approval."
         }
       />
 
@@ -504,6 +537,13 @@ function CommunicationsWorkspace() {
                   />
                 </Field>
 
+                {hasUnsavedEdits && (
+                  <Alert
+                    tone="info"
+                    message="Unsaved edits detected — click Save & Approve to lock in your changes before sending."
+                  />
+                )}
+
                 <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#E1E6DF] pt-4">
                   <div className="flex flex-wrap gap-2">
                     {!isLocked && (
@@ -511,18 +551,20 @@ function CommunicationsWorkspace() {
                         variant="secondary"
                         size="sm"
                         loading={busy}
+                        disabled={!hasUnsavedEdits}
                         onClick={() => void handleSaveEdits()}
                       >
                         Save Edits
                       </Button>
                     )}
-                    {selected.status === "draft" && (
+                    {!isLocked && (selected.status === "draft" || hasUnsavedEdits) && (
                       <Button
                         size="sm"
                         loading={busy}
                         onClick={() => void handleApprove()}
                       >
-                        <CheckCircle2 className="h-3.5 w-3.5" /> Approve Draft
+                        <CheckCircle2 className="h-3.5 w-3.5" />{" "}
+                        {hasUnsavedEdits ? "Save & Approve" : "Approve Draft"}
                       </Button>
                     )}
                   </div>
@@ -542,8 +584,10 @@ function CommunicationsWorkspace() {
                       onClick={() => void handleSendApproved()}
                     >
                       <Send className="h-3.5 w-3.5" />
-                      {emailConfig?.email_backend === "smtp" && emailConfig.smtp_configured
-                        ? "Send Email (SMTP)"
+                      {emailConfig?.smtp_configured
+                        ? emailConfig.mode === "custom_smtp"
+                          ? "Send (Custom SMTP)"
+                          : "Send Email (SMTP)"
                         : "Send (Sandbox)"}
                     </Button>
                   </div>

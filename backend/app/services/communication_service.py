@@ -17,7 +17,7 @@ from app.schemas.phase4 import (
     EmailConfigStatusResponse,
 )
 from app.services.ai_service import create_ai_router
-from app.services.email_service import send_candidate_email
+from app.services.email_service import resolve_org_email_config, send_candidate_email
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -52,14 +52,23 @@ class CommunicationService:
             created_at=comm.created_at,
         )
 
-    def get_email_config_status(self, *, actor_role: str) -> EmailConfigStatusResponse:
+    def get_email_config_status(
+        self,
+        *,
+        org_id: str,
+        actor_role: str,
+    ) -> EmailConfigStatusResponse:
         require_role(actor_role, RECRUITING_ROLES)
         cfg = get_settings()
-        from_addr = (cfg.smtp_from_email.strip() or cfg.smtp_username.strip()) or None
+        org = self.db.scalar(select(Organization).where(Organization.id == org_id))
+        resolved = resolve_org_email_config(org, settings=cfg)
         return EmailConfigStatusResponse(
             email_backend=(cfg.email_backend or "sandbox").strip().lower(),
-            smtp_configured=cfg.smtp_configured,
-            from_email=from_addr if cfg.smtp_configured else None,
+            mode=resolved.mode,
+            smtp_configured=resolved.smtp_configured,
+            from_email=resolved.from_email,
+            from_name=resolved.from_name,
+            reply_to=resolved.reply_to,
         )
 
     def list_communications(
@@ -308,10 +317,12 @@ class CommunicationService:
                 "Human approval is required before sending an email.",
                 code="COMM_APPROVAL_REQUIRED",
             )
+        org = self.db.scalar(select(Organization).where(Organization.id == org_id))
         delivery = send_candidate_email(
             to_email=comm.recipient_email,
             subject=comm.subject,
             body_text=comm.body_draft,
+            organization=org,
         )
         comm.status = delivery.status
         comm.delivery_error = delivery.error_summary
