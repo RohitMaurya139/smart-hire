@@ -3,7 +3,7 @@
 > **Official Brand:** **SmartHire** — *Hire Smarter. Grow Faster.* (see **Section 19** for rebrand record; do not append "AI" to the brand name).
 > **Document role:** Single source of truth for product requirements, brand identity, architecture, technology choices, engineering rules, security constraints, multi-LLM strategy, and zero-budget rules.
 > **Memory index:** [`GEMINI.md`](./GEMINI.md) · [`AGENTS.md`](./AGENTS.md) · [`docs/PROJECT_PROGRESS.md`](./docs/PROJECT_PROGRESS.md) · [`docs/CURRENT_TASK.md`](./docs/CURRENT_TASK.md) · [`docs/DEVELOPMENT_ROADMAP.md`](./docs/DEVELOPMENT_ROADMAP.md) · [`docs/DECISIONS.md`](./docs/DECISIONS.md) · [`docs/CHANGELOG.md`](./docs/CHANGELOG.md) · [`docs/session-logs/`](./docs/session-logs/)
-> **Project status:** Phase 0, Phase 1, Centralized Multi-LLM Router & Phase 1.5 (Public Landing + Design System + Google OAuth + SmartHire Brand) complete & verified. Ready for pre-Phase 2 hygiene / Phase 2.
+> **Project status:** Phases 0–7, encrypted per-workspace Custom SMTP (`ADR-019`/`ADR-020`), and live production deployment (Vercel frontend + AWS EC2 Free Tier backend + PostgreSQL 16 + Caddy HTTPS, `ADR-021`) complete. See [`docs/PROJECT_PROGRESS.md`](./docs/PROJECT_PROGRESS.md) and [`docs/CURRENT_TASK.md`](./docs/CURRENT_TASK.md) for current verification and backlog status.
 > **Budget constraint:** Target ₹0 for development and initial deployment. Never assume paid services are acceptable.
 > **Primary market:** India initially, with an architecture that can later support global customers.
 > **Initial customers:** Small and medium-sized businesses (SMBs) and recruitment agencies.

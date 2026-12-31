@@ -29,21 +29,21 @@ export function ProductPreview({ compact = false }: { compact?: boolean }) {
   const [tab, setTab] = useState<PreviewTab>("pipeline");
 
   return (
-    <div className="overflow-hidden rounded-2xl border border-[#E1E6DF] bg-white text-left shadow-xl shadow-[#102B25]/10">
+    <div className="nm-raised-lg overflow-hidden rounded-panel text-left">
       {/* Window chrome */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E1E6DF] bg-[#EAF0E9]/60 px-4 py-2.5">
-        <div className="flex items-center gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border bg-soft-surface/90 px-4 py-3 sm:px-6">
+        <div className="flex items-center gap-2.5">
           <span className="flex gap-1.5" aria-hidden="true">
-            <span className="h-2.5 w-2.5 rounded-full bg-[#A8B8A7]" />
-            <span className="h-2.5 w-2.5 rounded-full bg-[#A8B8A7]/70" />
-            <span className="h-2.5 w-2.5 rounded-full bg-[#B79A62]" />
+            <span className="h-2.5 w-2.5 rounded-full bg-sage" />
+            <span className="h-2.5 w-2.5 rounded-full bg-sage/70" />
+            <span className="h-2.5 w-2.5 rounded-full bg-brass" />
           </span>
-          <span className="ml-2 text-xs font-medium text-[#63716A]">
+          <span className="text-xs font-medium text-ink-600">
             Kaveri Tech Solutions · Synthetic preview
           </span>
         </div>
 
-        <div className="flex items-center gap-1 rounded-lg border border-[#E1E6DF] bg-white p-0.5">
+        <div className="nm-inset flex items-center gap-1 rounded-input p-1">
           {TABS.map((t) => {
             const Icon = t.icon;
             const active = tab === t.id;
@@ -53,17 +53,17 @@ export function ProductPreview({ compact = false }: { compact?: boolean }) {
                 type="button"
                 onClick={() => setTab(t.id)}
                 className={cn(
-                  "relative inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-[11px] font-medium transition-colors",
+                  "relative inline-flex items-center gap-1.5 rounded-btn px-3 py-1.5 text-[11px] font-semibold transition-colors",
                   active
-                    ? "text-[#F5F1E8]"
-                    : "text-[#63716A] hover:text-[#172923]"
+                    ? "text-ivory dark:text-evergreen"
+                    : "text-ink-600 hover:text-ink-900"
                 )}
               >
                 {active && (
                   <motion.span
                     layoutId={compact ? "preview-tab-hero" : "preview-tab-main"}
-                    className="absolute inset-0 rounded-md bg-[#173B32]"
-                    transition={{ type: "spring", stiffness: 450, damping: 34 }}
+                    className="absolute inset-0 rounded-btn bg-forest dark:bg-brand-600"
+                    transition={{ type: "spring", stiffness: 460, damping: 35 }}
                   />
                 )}
                 <Icon className="relative z-10 h-3.5 w-3.5" />
@@ -79,31 +79,32 @@ export function ProductPreview({ compact = false }: { compact?: boolean }) {
       {/* Interactive body */}
       <div
         className={cn(
-          "p-4 sm:p-6",
-          compact ? "min-h-[290px]" : "min-h-[340px]"
+          "bg-soft-forest p-5 sm:p-7",
+          compact ? "min-h-[296px]" : "min-h-[346px]"
         )}
       >
         {tab === "pipeline" && (
-          <div className="space-y-4">
+          <div className="space-y-5">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
-                <p className="text-sm font-semibold text-[#172923]">
+                <p className="text-sm font-semibold text-ink-900">
                   Senior Backend Engineer (Python / FastAPI)
                 </p>
-                <p className="text-xs text-[#63716A]">
+                <p className="text-xs text-ink-600">
                   Bengaluru · Hybrid · Human-controlled stage transitions
                 </p>
               </div>
-              <span className="rounded-full bg-[#EAF3EE] px-2.5 py-0.5 text-[11px] font-medium text-[#1F6A4B] ring-1 ring-inset ring-[#C6DFD1]">
+              <span className="rounded-full bg-[#EAF3EE] px-2.5 py-0.5 text-[11px] font-semibold text-[#1F6A4B] ring-1 ring-inset ring-[#C6DFD1] dark:bg-[#27835D]/20 dark:text-[#86E0B8] dark:ring-[#27835D]/35">
                 Published
               </span>
             </div>
 
-            <div className="grid gap-3 sm:grid-cols-3">
+            <div className="grid gap-4 sm:grid-cols-3">
               {[
                 {
                   stage: "Screening",
-                  badge: "bg-[#FBF4E7] text-[#9A6A22] ring-[#ECD9B4]",
+                  badge:
+                    "bg-[#FBF4E7] text-[#9A6A22] ring-[#ECD9B4] dark:bg-[#A96D20]/20 dark:text-[#F4CA81] dark:ring-[#A96D20]/35",
                   items: [
                     {
                       name: "Vikram Deshmukh",
@@ -114,7 +115,8 @@ export function ProductPreview({ compact = false }: { compact?: boolean }) {
                 },
                 {
                   stage: "Shortlisted",
-                  badge: "bg-[#EAF0F6] text-[#355E84] ring-[#C9D8E8]",
+                  badge:
+                    "bg-[#EAF0F6] text-[#355E84] ring-[#C9D8E8] dark:bg-[#376D9B]/20 dark:text-[#A4CEEF] dark:ring-[#376D9B]/35",
                   items: [
                     {
                       name: "Meera Nair",
@@ -125,7 +127,8 @@ export function ProductPreview({ compact = false }: { compact?: boolean }) {
                 },
                 {
                   stage: "Interview",
-                  badge: "bg-[#EAF3EE] text-[#1F6A4B] ring-[#C6DFD1]",
+                  badge:
+                    "bg-[#EAF3EE] text-[#1F6A4B] ring-[#C6DFD1] dark:bg-[#27835D]/20 dark:text-[#86E0B8] dark:ring-[#27835D]/35",
                   items: [
                     {
                       name: "Rohan Kulkarni",
@@ -135,12 +138,9 @@ export function ProductPreview({ compact = false }: { compact?: boolean }) {
                   ],
                 },
               ].map((col) => (
-                <div
-                  key={col.stage}
-                  className="rounded-xl border border-[#E1E6DF] bg-[#F5F1E8]/60 p-3"
-                >
-                  <div className="mb-2.5 flex items-center justify-between">
-                    <span className="text-xs font-semibold text-[#172923]">
+                <div key={col.stage} className="nm-inset rounded-card p-3.5">
+                  <div className="mb-3 flex items-center justify-between">
+                    <span className="text-xs font-semibold text-ink-900">
                       {col.stage}
                     </span>
                     <span
@@ -155,15 +155,15 @@ export function ProductPreview({ compact = false }: { compact?: boolean }) {
                   {col.items.map((item) => (
                     <div
                       key={item.name}
-                      className="rounded-lg border border-[#E1E6DF] bg-white p-3 shadow-sm"
+                      className="nm-raised-sm rounded-input p-3.5"
                     >
-                      <p className="text-xs font-semibold text-[#172923]">
+                      <p className="text-xs font-semibold text-ink-900">
                         {item.name}
                       </p>
-                      <p className="mt-0.5 text-[11px] text-[#63716A]">
+                      <p className="mt-0.5 text-[11px] text-ink-500">
                         {item.meta}
                       </p>
-                      <p className="mt-2 border-t border-[#EDF2EC] pt-2 text-[11px] text-[#63716A]">
+                      <p className="mt-2.5 border-t border-border pt-2 text-[11px] text-ink-600">
                         {item.note}
                       </p>
                     </div>
@@ -175,28 +175,28 @@ export function ProductPreview({ compact = false }: { compact?: boolean }) {
         )}
 
         {tab === "evidence" && (
-          <div className="space-y-4">
+          <div className="space-y-5">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
-                <p className="text-sm font-semibold text-[#172923]">
+                <p className="text-sm font-semibold text-ink-900">
                   Requirement-by-Requirement Evidence · Rohan Kulkarni
                 </p>
-                <p className="text-xs text-[#63716A]">
+                <p className="text-xs text-ink-600">
                   Missing resume details are marked unknown — never proof a
                   candidate lacks the skill.
                 </p>
               </div>
-              <span className="rounded-full bg-[#EDF2EC] px-2.5 py-0.5 text-[11px] font-medium text-[#172923]">
+              <span className="nm-raised-sm rounded-full px-3 py-1 text-[11px] font-semibold text-ink-800">
                 Sample AI-assisted output
               </span>
             </div>
 
-            <div className="divide-y divide-[#E1E6DF] rounded-xl border border-[#E1E6DF]">
+            <div className="space-y-3">
               {[
                 {
                   req: "FastAPI & REST APIs (Required)",
                   status: "Evidence found",
-                  tone: "text-[#1F6A4B] bg-[#EAF3EE] ring-[#C6DFD1]",
+                  tone: "text-[#1F6A4B] bg-[#EAF3EE] ring-[#C6DFD1] dark:bg-[#27835D]/20 dark:text-[#86E0B8] dark:ring-[#27835D]/35",
                   Icon: CheckCircle2,
                   excerpt:
                     "“Built multi-tenant REST APIs using FastAPI and Pydantic v2 (Experience, p.1).”",
@@ -204,7 +204,7 @@ export function ProductPreview({ compact = false }: { compact?: boolean }) {
                 {
                   req: "PostgreSQL & SQLAlchemy (Required)",
                   status: "Needs verification",
-                  tone: "text-[#9A6A22] bg-[#FBF4E7] ring-[#ECD9B4]",
+                  tone: "text-[#9A6A22] bg-[#FBF4E7] ring-[#ECD9B4] dark:bg-[#A96D20]/20 dark:text-[#F4CA81] dark:ring-[#A96D20]/35",
                   Icon: AlertCircle,
                   excerpt:
                     "“Mentions relational SQL tuning; confirm SQLAlchemy 2.x depth during interview.”",
@@ -212,7 +212,7 @@ export function ProductPreview({ compact = false }: { compact?: boolean }) {
                 {
                   req: "Kubernetes (Preferred)",
                   status: "Not found in resume",
-                  tone: "text-[#63716A] bg-[#EDF2EC] ring-[#E1E6DF]",
+                  tone: "text-ink-600 bg-hover-surface ring-border",
                   Icon: HelpCircle,
                   excerpt:
                     "No explicit mention found. Treated as unknown until discussed with candidate.",
@@ -220,17 +220,17 @@ export function ProductPreview({ compact = false }: { compact?: boolean }) {
               ].map((row) => (
                 <div
                   key={row.req}
-                  className="flex flex-col gap-2 p-3.5 sm:flex-row sm:items-start sm:justify-between"
+                  className="nm-raised-sm flex flex-col gap-2 rounded-input p-4 sm:flex-row sm:items-start sm:justify-between"
                 >
                   <div className="min-w-0">
-                    <p className="text-xs font-semibold text-[#172923]">
+                    <p className="text-xs font-semibold text-ink-900">
                       {row.req}
                     </p>
-                    <p className="mt-1 text-xs text-[#63716A]">{row.excerpt}</p>
+                    <p className="mt-1 text-xs text-ink-600">{row.excerpt}</p>
                   </div>
                   <span
                     className={cn(
-                      "inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-medium ring-1 ring-inset",
+                      "inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-semibold ring-1 ring-inset",
                       row.tone
                     )}
                   >
@@ -244,23 +244,23 @@ export function ProductPreview({ compact = false }: { compact?: boolean }) {
         )}
 
         {tab === "interview" && (
-          <div className="space-y-4">
+          <div className="space-y-5">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
-                <p className="text-sm font-semibold text-[#172923]">
+                <p className="text-sm font-semibold text-ink-900">
                   Draft Interview Guide · Technical Round 1
                 </p>
-                <p className="text-xs text-[#63716A]">
+                <p className="text-xs text-ink-600">
                   Editable AI draft — human interviewer records final rubric
                   feedback.
                 </p>
               </div>
-              <span className="rounded-full bg-[#EAF0F6] px-2.5 py-0.5 text-[11px] font-medium text-[#355E84] ring-1 ring-inset ring-[#C9D8E8]">
+              <span className="rounded-full bg-[#EAF0F6] px-2.5 py-0.5 text-[11px] font-semibold text-[#355E84] ring-1 ring-inset ring-[#C9D8E8] dark:bg-[#376D9B]/20 dark:text-[#A4CEEF] dark:ring-[#376D9B]/35">
                 Awaiting human approval
               </span>
             </div>
 
-            <div className="space-y-2.5">
+            <div className="space-y-3">
               {[
                 {
                   tag: "Technical",
@@ -277,15 +277,15 @@ export function ProductPreview({ compact = false }: { compact?: boolean }) {
               ].map((item) => (
                 <div
                   key={item.q}
-                  className="rounded-xl border border-[#E1E6DF] bg-[#F5F1E8]/55 p-3.5"
+                  className="nm-raised-sm rounded-input border-l-[3px] border-l-brass p-4"
                 >
-                  <span className="rounded bg-white px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-[#173B32] ring-1 ring-inset ring-[#E1E6DF]">
+                  <span className="rounded-md bg-soft-green px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-forest dark:text-ivory">
                     {item.tag}
                   </span>
-                  <p className="mt-2 text-xs font-medium text-[#172923]">
+                  <p className="mt-2.5 text-xs font-semibold text-ink-900">
                     {item.q}
                   </p>
-                  <p className="mt-1.5 text-[11px] text-[#63716A]">
+                  <p className="mt-1.5 text-[11px] text-ink-600">
                     {item.rubric}
                   </p>
                 </div>

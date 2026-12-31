@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import React, { useCallback, useEffect, useState } from "react";
 import {
@@ -346,10 +346,10 @@ export default function ResumeIntelligencePage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-semibold tracking-tight text-[#172923]">
+        <h1 className="text-2xl font-bold tracking-tight text-ink-900 sm:text-3xl">
           Resume Intelligence
         </h1>
-        <p className="mt-0.5 text-sm text-[#63716A]">
+        <p className="mt-0.5 text-sm text-ink-600">
           Upload PDF or DOCX resumes, inspect extracted evidence, and run
           explainable requirement matching. Missing details are labeled unknown
           — never negative claims.
@@ -364,11 +364,11 @@ export default function ResumeIntelligencePage() {
         <div className="flex flex-col gap-1">
           <div className="flex items-center gap-2">
             <Upload className="h-4 w-4 text-[#B79A62]" />
-            <h2 className="text-sm font-semibold text-[#172923]">
+            <h2 className="text-sm font-semibold text-ink-900">
               Bulk Resume Upload &amp; Triage Queue (up to 50 files)
             </h2>
           </div>
-          <p className="text-xs text-[#63716A]">
+          <p className="text-xs text-ink-600">
             Drop multiple PDF/DOCX resumes onto a job. SmartHire validates,
             extracts, parses, and matches each file independently, then displays
             an evidence-sorted table for 1-click human review.
@@ -408,17 +408,17 @@ export default function ResumeIntelligencePage() {
                 }}
                 className={`flex flex-wrap items-center justify-between gap-3 rounded-xl border border-dashed px-4 py-3 text-xs transition-colors ${
                   dragActive
-                    ? "border-[#173B32] bg-[#EAF0E9]"
-                    : "border-[#CED5CC] bg-[#F5F1E8]/60"
+                    ? "border-forest dark:border-sage bg-soft-green"
+                    : "border-border bg-soft-surface/70"
                 }`}
               >
                 <div className="min-w-0">
-                  <p className="font-medium text-[#172923]">
+                  <p className="font-medium text-ink-900">
                     {bulkFiles.length > 0
                       ? `${bulkFiles.length} file${bulkFiles.length === 1 ? "" : "s"} queued`
                       : "Drag & drop PDF/DOCX files here"}
                   </p>
-                  <p className="text-[11px] text-[#63716A]">
+                  <p className="text-[11px] text-ink-600">
                     Partial failures are isolated so valid resumes always finish.
                   </p>
                 </div>
@@ -433,7 +433,7 @@ export default function ResumeIntelligencePage() {
                       Clear
                     </Button>
                   )}
-                  <label className="cursor-pointer rounded-lg border border-[#E1E6DF] bg-white px-3 py-1.5 font-medium text-[#173B32] hover:bg-[#EDF2EC]">
+                  <label className="cursor-pointer rounded-lg border border-border bg-white px-3 py-1.5 font-medium text-forest dark:text-sage hover:bg-hover-surface">
                     Browse Files
                     <input
                       type="file"
@@ -466,16 +466,16 @@ export default function ResumeIntelligencePage() {
         </form>
 
         {bulkResult && (
-          <div className="space-y-3 border-t border-[#E1E6DF] pt-4">
+          <div className="space-y-3 border-t border-border pt-4">
             <div className="flex flex-wrap gap-2 text-xs">
               <Badge tone="neutral">Total: {bulkResult.total_files}</Badge>
               <Badge tone="green">Completed: {bulkResult.succeeded}</Badge>
               <Badge tone="amber">Needs Review: {bulkResult.needs_review}</Badge>
               <Badge tone="red">Failed: {bulkResult.failed}</Badge>
             </div>
-            <div className="overflow-x-auto rounded-xl border border-[#E1E6DF]">
+            <div className="overflow-x-auto rounded-xl border border-border">
               <table className="w-full text-left text-xs">
-                <thead className="border-b border-[#E1E6DF] bg-[#EAF0E9]/45 font-semibold uppercase tracking-wide text-[#63716A]">
+                <thead className="border-b border-border bg-soft-green/55 font-semibold uppercase tracking-wide text-ink-600">
                   <tr>
                     <th className="px-3 py-2.5">Candidate / File</th>
                     <th className="px-3 py-2.5">Status</th>
@@ -484,14 +484,14 @@ export default function ResumeIntelligencePage() {
                     <th className="px-3 py-2.5 text-right">Human Decision</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#E1E6DF]">
+                <tbody className="divide-y divide-border/70">
                   {bulkResult.items.map((item, idx) => (
                     <tr key={`${item.filename}-${idx}`}>
                       <td className="px-3 py-2.5">
-                        <p className="font-semibold text-[#172923]">
+                        <p className="font-semibold text-ink-900">
                           {item.candidate_name ?? item.filename}
                         </p>
-                        <p className="text-[11px] text-[#63716A]">
+                        <p className="text-[11px] text-ink-600">
                           {item.error ?? `${item.filename} · ${item.skills_count} skills`}
                         </p>
                       </td>
@@ -508,12 +508,12 @@ export default function ResumeIntelligencePage() {
                           {formatLabel(item.status)}
                         </Badge>
                       </td>
-                      <td className="px-3 py-2.5 font-semibold text-[#172923]">
+                      <td className="px-3 py-2.5 font-semibold text-ink-900">
                         {item.coverage_percent != null
                           ? `${item.coverage_percent}%`
                           : "—"}
                       </td>
-                      <td className="px-3 py-2.5 text-[#63716A]">
+                      <td className="px-3 py-2.5 text-ink-600">
                         {item.status === "failed"
                           ? "—"
                           : `${item.evidence_found} / ${item.needs_verification} / ${item.not_found}`}
@@ -554,8 +554,8 @@ export default function ResumeIntelligencePage() {
       {/* Single Upload card */}
       <Card className="p-6">
         <div className="mb-4 flex items-center gap-2">
-          <Upload className="h-4 w-4 text-[#173B32]" />
-          <h2 className="text-sm font-semibold text-[#172923]">
+          <Upload className="h-4 w-4 text-forest dark:text-sage" />
+          <h2 className="text-sm font-semibold text-ink-900">
             Upload Resume (PDF or DOCX, max 5 MB)
           </h2>
         </div>
@@ -569,7 +569,7 @@ export default function ResumeIntelligencePage() {
                 type="file"
                 accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
                 onChange={(e) => setUploadFile(e.target.files?.[0] ?? null)}
-                className="block w-full rounded-lg border border-[#E1E6DF] bg-white px-3 py-1.5 text-xs text-[#172923] file:mr-3 file:rounded file:border-0 file:bg-[#EAF0E9] file:px-3 file:py-1 file:text-xs file:font-medium file:text-[#173B32]"
+                className="block w-full rounded-lg border border-border bg-white px-3 py-1.5 text-xs text-ink-900 file:mr-3 file:rounded file:border-0 file:bg-soft-green file:px-3 file:py-1 file:text-xs file:font-medium file:text-forest dark:text-sage"
               />
             </Field>
           </div>
@@ -597,7 +597,7 @@ export default function ResumeIntelligencePage() {
       <div className="grid gap-6 lg:grid-cols-12">
         {/* Resume List */}
         <div className="space-y-3 lg:col-span-5">
-          <h2 className="text-sm font-semibold text-[#172923]">
+          <h2 className="text-sm font-semibold text-ink-900">
             Uploaded Resumes ({resumes.length})
           </h2>
           {resumes.length === 0 ? (
@@ -611,16 +611,16 @@ export default function ResumeIntelligencePage() {
               <Card
                 key={r.id}
                 onClick={() => void openDetail(r.id)}
-                className={`cursor-pointer p-4 transition-colors hover:border-[#6D9C82] ${
-                  selectedDetail?.resume.id === r.id ? "border-[#173B32] ring-1 ring-[#173B32]/20" : ""
+                className={`cursor-pointer p-4 transition-colors hover:border-focus-ring ${
+                  selectedDetail?.resume.id === r.id ? "border-forest dark:border-sage ring-1 ring-forest/30" : ""
                 }`}
               >
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
-                    <p className="truncate text-sm font-semibold text-[#172923]">
+                    <p className="truncate text-sm font-semibold text-ink-900">
                       {r.original_filename}
                     </p>
-                    <p className="mt-0.5 text-xs text-[#63716A]">
+                    <p className="mt-0.5 text-xs text-ink-600">
                       {Math.max(1, Math.round(r.file_size_bytes / 1024))} KB ·{" "}
                       {formatDate(r.created_at)}
                     </p>
@@ -630,7 +630,7 @@ export default function ResumeIntelligencePage() {
                   </Badge>
                 </div>
                 {r.parser_metadata.provider && (
-                  <p className="mt-2 text-[11px] text-[#63716A]">
+                  <p className="mt-2 text-[11px] text-ink-600">
                     Parsed via <span className="font-medium">{r.parser_metadata.provider}</span> ·{" "}
                     {r.parser_metadata.skills_count ?? 0} skill(s) extracted
                   </p>
@@ -650,12 +650,12 @@ export default function ResumeIntelligencePage() {
             />
           ) : (
             <Card className="space-y-4 p-6">
-              <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#E1E6DF] pb-4">
+              <div className="flex flex-wrap items-start justify-between gap-3 border-b border-border pb-4">
                 <div>
-                  <h3 className="text-base font-semibold text-[#172923]">
+                  <h3 className="text-base font-semibold text-ink-900">
                     {selectedDetail.resume.original_filename}
                   </h3>
-                  <p className="text-xs text-[#63716A]">
+                  <p className="text-xs text-ink-600">
                     Status: {formatLabel(selectedDetail.resume.processing_status)} · Provider:{" "}
                     {selectedDetail.resume.parser_metadata.provider ?? "—"} (
                     {selectedDetail.resume.parser_metadata.model ?? "—"})
@@ -691,21 +691,21 @@ export default function ResumeIntelligencePage() {
                 )}
 
               <div>
-                <h4 className="mb-2 text-xs font-semibold uppercase tracking-wide text-[#63716A]">
+                <h4 className="mb-2 text-xs font-semibold uppercase tracking-wide text-ink-600">
                   Extracted Skills &amp; Evidence ({selectedDetail.skills.length})
                 </h4>
                 {selectedDetail.skills.length === 0 ? (
-                  <p className="text-xs text-[#63716A]">No skills automatically extracted.</p>
+                  <p className="text-xs text-ink-600">No skills automatically extracted.</p>
                 ) : (
                   <div className="space-y-1.5">
                     {selectedDetail.skills.map((s) => (
                       <div
                         key={s.id}
-                        className="rounded-lg border border-[#E1E6DF] bg-[#F5F1E8]/50 px-3 py-2 text-xs"
+                        className="rounded-lg border border-border bg-soft-surface/60 px-3 py-2 text-xs"
                       >
-                        <span className="font-semibold text-[#172923]">{s.skill_name}</span>
+                        <span className="font-semibold text-ink-900">{s.skill_name}</span>
                         {s.evidence_excerpt && (
-                          <p className="mt-0.5 text-[11px] text-[#63716A]">
+                          <p className="mt-0.5 text-[11px] text-ink-600">
                             “{s.evidence_excerpt}”
                           </p>
                         )}
@@ -717,10 +717,10 @@ export default function ResumeIntelligencePage() {
 
               {selectedDetail.resume.extracted_text && (
                 <div>
-                  <h4 className="mb-2 text-xs font-semibold uppercase tracking-wide text-[#63716A]">
+                  <h4 className="mb-2 text-xs font-semibold uppercase tracking-wide text-ink-600">
                     Extracted Raw Text Preview
                   </h4>
-                  <pre className="max-h-48 overflow-auto whitespace-pre-wrap rounded-lg border border-[#E1E6DF] bg-[#F5F1E8]/60 p-3 font-mono text-[11px] text-[#172923]">
+                  <pre className="max-h-48 overflow-auto whitespace-pre-wrap rounded-lg border border-border bg-soft-surface/70 p-3 font-mono text-[11px] text-ink-900">
                     {selectedDetail.resume.extracted_text}
                   </pre>
                 </div>
@@ -735,12 +735,12 @@ export default function ResumeIntelligencePage() {
         <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
           <div>
             <div className="flex items-center gap-2">
-              <SearchCheck className="h-4 w-4 text-[#173B32]" />
-              <h2 className="text-sm font-semibold text-[#172923]">
+              <SearchCheck className="h-4 w-4 text-forest dark:text-sage" />
+              <h2 className="text-sm font-semibold text-ink-900">
                 Explainable Requirement Matching (Decision-Support Only)
               </h2>
             </div>
-            <p className="mt-0.5 text-xs text-[#63716A]">
+            <p className="mt-0.5 text-xs text-ink-600">
               Evaluates each structured job requirement against documented resume
               evidence — never auto-rejects or auto-shortlists.
             </p>
@@ -769,26 +769,26 @@ export default function ResumeIntelligencePage() {
         </div>
 
         {!latestRun ? (
-          <p className="text-xs text-[#63716A]">
+          <p className="text-xs text-ink-600">
             No matching run recorded yet for the selected application. Click{" "}
-            <span className="font-medium text-[#172923]">Run Matching</span> to
+            <span className="font-medium text-ink-900">Run Matching</span> to
             generate an evidence breakdown.
           </p>
         ) : (
           <div className="space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#E1E6DF] bg-[#EAF0E9]/60 p-4">
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-soft-green/70 p-4">
               <div>
-                <p className="text-sm font-semibold text-[#172923]">
+                <p className="text-sm font-semibold text-ink-900">
                   Requirement Coverage: {latestRun.coverage_percent}%
                 </p>
-                <p className="mt-0.5 text-xs text-[#63716A]">{latestRun.summary}</p>
+                <p className="mt-0.5 text-xs text-ink-600">{latestRun.summary}</p>
               </div>
               <Badge tone="neutral">
                 {latestRun.ai_provider} · {latestRun.ai_model}
               </Badge>
             </div>
 
-            <div className="divide-y divide-[#E1E6DF] rounded-xl border border-[#E1E6DF]">
+            <div className="divide-y divide-border/70 rounded-xl border border-border">
               {latestRun.evidence_items.map((item) => {
                 const Icon =
                   item.evidence_status === "evidence_found"
@@ -808,17 +808,17 @@ export default function ResumeIntelligencePage() {
                     className="flex flex-col gap-2 p-4 sm:flex-row sm:items-start sm:justify-between"
                   >
                     <div className="min-w-0">
-                      <p className="text-xs font-semibold text-[#172923]">
+                      <p className="text-xs font-semibold text-ink-900">
                         {item.requirement_label}{" "}
-                        <span className="font-normal text-[#63716A]">
+                        <span className="font-normal text-ink-600">
                           ({formatLabel(item.importance)}, wt {item.weight})
                         </span>
                       </p>
-                      <p className="mt-1 text-xs text-[#63716A]">
+                      <p className="mt-1 text-xs text-ink-600">
                         {item.explanation}
                       </p>
                       {item.evidence_excerpt && (
-                        <p className="mt-1 text-[11px] italic text-[#173B32]">
+                        <p className="mt-1 text-[11px] italic text-forest dark:text-sage">
                           “{item.evidence_excerpt}”
                         </p>
                       )}
@@ -831,7 +831,7 @@ export default function ResumeIntelligencePage() {
                 );
               })}
             </div>
-            <p className="text-[11px] text-[#63716A]">
+            <p className="text-[11px] text-ink-600">
               {latestRun.uncertainty_notes}
             </p>
           </div>

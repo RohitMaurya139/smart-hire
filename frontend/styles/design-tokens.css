@@ -1,0 +1,420 @@
+/* ==========================================================================
+   SmartHire — Soft Forest Neumorphism & Layered Background Design Tokens
+   Consistent light source: top-left highlight, bottom-right soft shadow.
+   ========================================================================== */
+
+:root {
+  color-scheme: light;
+
+  /* Core Brand Tokens (RGB triplets for Tailwind <alpha-value> support) */
+  --rgb-forest: 23 59 50;          /* #173B32 */
+  --rgb-evergreen: 16 43 37;       /* #102B25 */
+  --rgb-ivory: 245 241 232;        /* #F5F1E8 */
+  --rgb-sage: 168 184 167;         /* #A8B8A7 */
+  --rgb-light-sage: 220 229 218;   /* #DCE5DA */
+  --rgb-brass: 183 154 98;         /* #B79A62 */
+
+  /* Background Hierarchy */
+  --rgb-bg: 234 239 232;           /* #EAEFE8 Main page background */
+  --rgb-surface: 238 242 236;      /* #EEF2EC Card / Soft UI surface */
+  --rgb-surface-elevated: 240 244 238; /* #F0F4EE Soft elevated surface */
+  --rgb-surface-card: 238 242 236; /* #EEF2EC Card surface */
+  --rgb-surface-pure: 255 255 255; /* #FFFFFF Primary highlight surface */
+  --rgb-surface-soft: 234 240 233; /* #EAF0E9 Soft Green */
+  --rgb-hover: 237 242 236;        /* #EDF2EC Hover surface */
+  --rgb-border: 225 230 223;       /* #E1E6DF Default border */
+  --rgb-border-strong: 205 213 204;
+  --rgb-focus: 109 156 130;        /* #6D9C82 Focus ring */
+
+  /* Text Hierarchy */
+  --rgb-text-primary: 23 41 35;    /* #172923 */
+  --rgb-text-secondary: 99 113 106;/* #63716A */
+  --rgb-text-muted: 137 148 141;   /* #89948D */
+  --rgb-text-inverse: 255 255 255; /* #FFFFFF */
+
+  /* Brand Action */
+  --rgb-brand-action: 23 59 50;    /* #173B32 */
+  --rgb-brand-hover: 16 43 37;     /* #102B25 */
+  --rgb-brand-fg: 245 241 232;     /* #F5F1E8 */
+
+  /* Semantic Colors */
+  --rgb-success: 39 131 93;        /* #27835D */
+  --rgb-warning: 197 138 54;       /* #C58A36 */
+  --rgb-error: 199 90 85;          /* #C75A55 */
+  --rgb-info: 71 121 168;          /* #4779A8 */
+
+  /* Direct CSS Variables */
+  --ui-bg: #EAEFE8;
+  --ui-bg-alt: #F5F1E8;
+  --ui-surface: #EEF2EC;
+  --ui-card: #EEF2EC;
+  --ui-elevated: #F0F4EE;
+  --ui-inset-bg: #E7ECE5;
+  --ui-border: #E1E6DF;
+  --ui-text: #172923;
+  --ui-text-secondary: #63716A;
+  --ui-text-muted: #89948D;
+  --ui-focus: #6D9C82;
+
+  /* Brand Accent Helpers */
+  --ui-forest: #173B32;
+  --ui-evergreen: #102B25;
+  --ui-ivory: #F5F1E8;
+  --ui-sage: #A8B8A7;
+  --ui-light-sage: #DCE5DA;
+  --ui-brass: #B79A62;
+
+  /* Ambient Radial Lighting Tokens (Very low intensity) */
+  --ambient-sage: rgba(168, 184, 167, 0.30);
+  --ambient-ivory: rgba(245, 241, 232, 0.72);
+  --ambient-soft: rgba(234, 240, 233, 0.78);
+  --ambient-forest: rgba(23, 59, 50, 0.045);
+  --ambient-brass: rgba(183, 154, 98, 0.10);
+  --shape-sage-fill: rgba(168, 184, 167, 0.14);
+  --shape-ivory-fill: rgba(245, 241, 232, 0.55);
+
+  /* Sidebar Surface */
+  --ui-sidebar-bg: #102B25;
+  --ui-sidebar-surface: #173B32;
+  --ui-sidebar-border: rgba(255, 255, 255, 0.08);
+  --ui-sidebar-shadow: 6px 0 24px rgba(16, 43, 37, 0.14);
+
+  /* Centralized Neumorphic Shadow System */
+  --shadow-raised-sm:
+    4px 4px 12px rgba(23, 59, 50, 0.06),
+   -4px -4px 12px rgba(255, 255, 255, 0.78);
+  --shadow-raised:
+    8px 8px 20px rgba(23, 59, 50, 0.07),
+   -8px -8px 20px rgba(255, 255, 255, 0.85);
+  --shadow-raised-lg:
+    12px 16px 32px rgba(23, 59, 50, 0.09),
+   -8px -8px 24px rgba(255, 255, 255, 0.85);
+  --shadow-floating:
+    12px 16px 32px rgba(23, 59, 50, 0.09),
+   -8px -8px 24px rgba(255, 255, 255, 0.85);
+  --shadow-hover:
+    6px 8px 18px rgba(23, 59, 50, 0.09),
+   -5px -5px 16px rgba(255, 255, 255, 0.85);
+  --shadow-inset:
+    inset 4px 4px 10px rgba(23, 59, 50, 0.06),
+    inset -4px -4px 10px rgba(255, 255, 255, 0.75);
+  --shadow-soft:
+    4px 4px 12px rgba(23, 59, 50, 0.06),
+   -4px -4px 12px rgba(255, 255, 255, 0.75);
+  --shadow-pressed:
+    inset 3px 3px 8px rgba(23, 59, 50, 0.09),
+    inset -3px -3px 8px rgba(255, 255, 255, 0.80);
+  --shadow-brand-btn:
+   -3px -3px 8px rgba(255, 255, 255, 0.85),
+    4px 6px 14px rgba(16, 43, 37, 0.24);
+  --shadow-brand-btn-hover:
+   -4px -4px 10px rgba(255, 255, 255, 0.90),
+    6px 8px 18px rgba(16, 43, 37, 0.30);
+  --shadow-popover:
+    0 18px 40px -12px rgba(16, 43, 37, 0.18),
+    0 2px 6px rgba(16, 43, 37, 0.06);
+
+  /* Motion System */
+  --motion-fast: 180ms;
+  --motion-normal: 300ms;
+  --motion-slow: 600ms;
+  --motion-ease: cubic-bezier(0.22, 1, 0.36, 1);
+
+  /* Radius System */
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 18px;
+  --radius-xl: 24px;
+  --radius-2xl: 32px;
+  --radius-btn: 12px;
+  --radius-input: 14px;
+  --radius-card: 20px;
+  --radius-panel: 24px;
+  --radius-modal: 24px;
+  --radius-icon: 12px;
+
+  /* 8-pt Spacing Reference */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-12: 48px;
+  --space-16: 64px;
+}
+
+.dark {
+  color-scheme: dark;
+
+  /* Dark Forest Palette */
+  --rgb-bg: 20 37 31;              /* #14251F Main Background */
+  --rgb-surface: 25 46 38;         /* #192E26 Secondary Background */
+  --rgb-surface-elevated: 36 60 51;/* #243C33 Raised Surface */
+  --rgb-surface-card: 32 55 46;    /* #20372E Card Surface */
+  --rgb-surface-pure: 36 60 51;    /* #243C33 Highlight surface */
+  --rgb-surface-soft: 32 55 46;
+  --rgb-hover: 38 64 54;
+  --rgb-border: 49 72 60;          /* #31483C Border */
+  --rgb-border-strong: 65 93 78;
+  --rgb-focus: 109 156 130;        /* #6D9C82 */
+
+  --rgb-text-primary: 237 243 236; /* #EDF3EC */
+  --rgb-text-secondary: 180 196 184;/* #B4C4B8 */
+  --rgb-text-muted: 135 154 140;   /* #879A8C */
+  --rgb-text-inverse: 16 43 37;
+
+  --rgb-brand-action: 109 156 130; /* #6D9C82 */
+  --rgb-brand-hover: 128 175 149;
+  --rgb-brand-fg: 16 43 37;
+
+  --rgb-success: 76 184 134;
+  --rgb-warning: 224 166 78;
+  --rgb-error: 224 114 114;
+  --rgb-info: 112 169 216;
+
+  --ui-bg: #14251F;
+  --ui-bg-alt: #192E26;
+  --ui-surface: #192E26;
+  --ui-card: #20372E;
+  --ui-elevated: #243C33;
+  --ui-inset-bg: #11201B;
+  --ui-border: #31483C;
+  --ui-text: #EDF3EC;
+  --ui-text-secondary: #B4C4B8;
+  --ui-text-muted: #879A8C;
+  --ui-focus: #6D9C82;
+
+  /* Dark Ambient Radial Lighting (Low contrast, calm) */
+  --ambient-sage: rgba(168, 184, 167, 0.08);
+  --ambient-ivory: rgba(245, 241, 232, 0.04);
+  --ambient-soft: rgba(36, 60, 51, 0.42);
+  --ambient-forest: rgba(109, 156, 130, 0.06);
+  --ambient-brass: rgba(183, 154, 98, 0.06);
+  --shape-sage-fill: rgba(168, 184, 167, 0.055);
+  --shape-ivory-fill: rgba(36, 60, 51, 0.45);
+
+  --ui-sidebar-bg: #0F1E18;
+  --ui-sidebar-surface: #1B332A;
+  --ui-sidebar-border: rgba(237, 243, 236, 0.08);
+  --ui-sidebar-shadow: 6px 0 28px rgba(0, 0, 0, 0.38);
+
+  /* Restrained Dark Elevation Shadows */
+  --shadow-raised-sm:
+    4px 4px 12px rgba(7, 15, 12, 0.42),
+   -3px -3px 10px rgba(48, 76, 64, 0.22);
+  --shadow-raised:
+    8px 8px 20px rgba(7, 15, 12, 0.48),
+   -6px -6px 16px rgba(48, 76, 64, 0.20);
+  --shadow-raised-lg:
+    12px 16px 32px rgba(5, 11, 9, 0.56),
+   -6px -6px 20px rgba(48, 76, 64, 0.18);
+  --shadow-floating:
+    12px 16px 32px rgba(5, 11, 9, 0.54),
+   -6px -6px 20px rgba(48, 76, 64, 0.18);
+  --shadow-hover:
+    6px 10px 20px rgba(5, 11, 9, 0.54),
+   -4px -4px 14px rgba(48, 76, 64, 0.24);
+  --shadow-inset:
+    inset 4px 4px 10px rgba(7, 15, 12, 0.52),
+    inset -3px -3px 9px rgba(48, 76, 64, 0.18);
+  --shadow-soft:
+    4px 4px 12px rgba(7, 15, 12, 0.36),
+   -3px -3px 10px rgba(48, 76, 64, 0.18);
+  --shadow-pressed:
+    inset 3px 3px 8px rgba(7, 15, 12, 0.55),
+    inset -3px -3px 8px rgba(48, 76, 64, 0.18);
+  --shadow-brand-btn:
+   -2px -2px 8px rgba(48, 76, 64, 0.35),
+    4px 6px 14px rgba(5, 11, 9, 0.52);
+  --shadow-brand-btn-hover:
+   -3px -3px 10px rgba(48, 76, 64, 0.45),
+    6px 8px 18px rgba(5, 11, 9, 0.58);
+  --shadow-popover:
+    0 22px 48px -12px rgba(0, 0, 0, 0.62),
+    0 0 0 1px rgba(237, 243, 236, 0.08);
+}
+
+/* ==========================================================================
+   Reusable Soft UI / Neumorphism Surface Classes
+   ========================================================================== */
+
+.nm-raised {
+  background: var(--ui-card);
+  box-shadow: var(--shadow-raised);
+  border: 1px solid rgba(255, 255, 255, 0.52);
+  transition: box-shadow var(--motion-normal) var(--motion-ease),
+              transform var(--motion-fast) var(--motion-ease),
+              background-color var(--motion-normal) ease;
+}
+.dark .nm-raised {
+  border-color: rgba(237, 243, 236, 0.06);
+}
+
+.nm-raised-lg {
+  background: var(--ui-elevated);
+  box-shadow: var(--shadow-floating);
+  border: 1px solid rgba(255, 255, 255, 0.56);
+}
+.dark .nm-raised-lg {
+  border-color: rgba(237, 243, 236, 0.07);
+}
+
+.nm-raised-sm {
+  background: var(--ui-elevated);
+  box-shadow: var(--shadow-soft);
+  border: 1px solid rgba(255, 255, 255, 0.52);
+  transition: box-shadow var(--motion-fast) var(--motion-ease),
+              transform var(--motion-fast) var(--motion-ease),
+              background-color var(--motion-fast) ease;
+}
+.dark .nm-raised-sm {
+  border-color: rgba(237, 243, 236, 0.06);
+}
+
+.nm-soft {
+  background: var(--ui-surface);
+  box-shadow: var(--shadow-soft);
+  border: 1px solid var(--ui-border);
+}
+
+.nm-inset {
+  background: var(--ui-inset-bg);
+  box-shadow: var(--shadow-inset);
+  border: 1px solid rgba(23, 59, 50, 0.05);
+}
+.dark .nm-inset {
+  border-color: rgba(7, 15, 12, 0.55);
+}
+
+.nm-hover-lift:hover {
+  box-shadow: var(--shadow-hover);
+  transform: translateY(-2px);
+}
+
+.nm-pressed:active {
+  box-shadow: var(--shadow-pressed);
+  transform: translateY(0);
+}
+
+.nm-popover {
+  background: var(--ui-elevated);
+  box-shadow: var(--shadow-popover);
+  border: 1px solid var(--ui-border);
+}
+
+.nm-brand-btn {
+  background: rgb(var(--rgb-brand-action));
+  color: rgb(var(--rgb-brand-fg));
+  box-shadow: var(--shadow-brand-btn);
+  transition: background-color var(--motion-fast) var(--motion-ease),
+              box-shadow var(--motion-fast) var(--motion-ease),
+              transform var(--motion-fast) var(--motion-ease);
+}
+.nm-brand-btn:hover:not(:disabled) {
+  background: rgb(var(--rgb-brand-hover));
+  box-shadow: var(--shadow-brand-btn-hover);
+  transform: translateY(-1px);
+}
+.nm-brand-btn:active:not(:disabled) {
+  transform: translateY(1px);
+  box-shadow: inset 2px 2px 6px rgba(0, 0, 0, 0.28);
+}
+
+/* ==========================================================================
+   Layered Ambient Background Surface & Slow GPU-Friendly Animations
+   ========================================================================== */
+
+.nm-floating-shape {
+  background: var(--shape-sage-fill);
+  box-shadow: var(--shadow-floating);
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  will-change: transform;
+}
+.dark .nm-floating-shape {
+  border-color: rgba(237, 243, 236, 0.04);
+}
+
+.nm-floating-shape-ivory {
+  background: var(--shape-ivory-fill);
+  box-shadow: var(--shadow-raised);
+  border: 1px solid rgba(255, 255, 255, 0.48);
+  will-change: transform;
+}
+.dark .nm-floating-shape-ivory {
+  border-color: rgba(237, 243, 236, 0.05);
+}
+
+.nm-band-alt {
+  background: linear-gradient(
+    180deg,
+    rgba(245, 241, 232, 0.55) 0%,
+    rgba(234, 239, 232, 0.25) 100%
+  );
+}
+.dark .nm-band-alt {
+  background: linear-gradient(
+    180deg,
+    rgba(25, 46, 38, 0.65) 0%,
+    rgba(20, 37, 31, 0.25) 100%
+  );
+}
+
+@keyframes ambient-float-a {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(14px, -18px, 0) scale(1.025);
+  }
+}
+
+@keyframes ambient-float-b {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(-16px, 14px, 0) scale(0.98);
+  }
+}
+
+@keyframes ambient-drift {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(1);
+    opacity: 0.85;
+  }
+  50% {
+    transform: translate3d(20px, -14px, 0) scale(1.06);
+    opacity: 1;
+  }
+}
+
+.animate-ambient-a {
+  animation: ambient-float-a 24s ease-in-out infinite;
+}
+
+.animate-ambient-b {
+  animation: ambient-float-b 28s ease-in-out infinite;
+}
+
+.animate-ambient-drift {
+  animation: ambient-drift 34s ease-in-out infinite;
+}
+
+.theme-surface {
+  transition: background-color 200ms ease, border-color 200ms ease, color 180ms ease;
+}
+
+/* Mandatory Accessibility: Respect Reduced Motion */
+@media (prefers-reduced-motion: reduce) {
+  .animate-ambient-a,
+  .animate-ambient-b,
+  .animate-ambient-drift {
+    animation: none !important;
+  }
+
+  .nm-hover-lift:hover,
+  .nm-brand-btn:hover:not(:disabled) {
+    transform: none !important;
+  }
+}

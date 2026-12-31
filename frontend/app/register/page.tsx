@@ -5,6 +5,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 
 import { GoogleAuthButton } from "@/components/auth/google-auth-button";
+import { SoftForestBackground } from "@/components/background/soft-forest-background";
+import { ThemeToggle } from "@/components/theme/theme-provider";
 import { BrandLogo } from "@/components/ui/brand-logo";
 import { Alert, Button, Card, Field, Input } from "@/components/ui/primitives";
 import { AuthProvider, useAuth } from "@/features/auth/auth-context";
@@ -52,31 +54,39 @@ function RegisterForm() {
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-[#F5F1E8] px-4 py-12">
+    <SoftForestBackground variant="auth">
+      <div className="relative flex min-h-screen items-center justify-center px-4 py-12">
+      <div className="absolute right-5 top-5">
+        <ThemeToggle />
+      </div>
+
       <div className="w-full max-w-md space-y-6">
         <div className="text-center">
-          <Link href="/" className="inline-flex">
-            <BrandLogo variant="lockup" size="lg" />
+          <Link
+            href="/"
+            className="logo-plate inline-flex rounded-input px-3.5 py-2 shadow-soft"
+          >
+            <BrandLogo variant="lockup" size="md" />
           </Link>
-          <h1 className="mt-5 text-2xl font-semibold tracking-tight text-ink-900">
-            Create your organization workspace
+          <h1 className="mt-6 text-2xl font-bold tracking-tight text-ink-900">
+            Create your workspace
           </h1>
-          <p className="mt-1 text-sm text-ink-500">
+          <p className="mt-1.5 text-sm text-ink-600">
             First-time Google users complete workspace setup right after sign-in.
           </p>
         </div>
 
-        <Card className="space-y-5 p-6">
+        <Card variant="elevated" className="space-y-5 p-7">
           {error && <Alert tone="error" message={error} />}
 
           <GoogleAuthButton label="Sign up with Google" />
 
           <div className="relative">
             <div className="absolute inset-0 flex items-center">
-              <div className="w-full border-t border-ink-200" />
+              <div className="w-full border-t border-border" />
             </div>
-            <div className="relative flex justify-center text-[11px] uppercase tracking-wider">
-              <span className="bg-white px-2.5 text-ink-400">
+            <div className="relative flex justify-center text-[11px] font-semibold uppercase tracking-wider">
+              <span className="bg-soft-card px-3 text-ink-500">
                 Or register with work email
               </span>
             </div>
@@ -141,13 +151,14 @@ function RegisterForm() {
           Already have an account?{" "}
           <Link
             href="/login"
-            className="font-medium text-brand-600 hover:text-brand-700"
+            className="font-semibold text-forest underline decoration-brass underline-offset-4 hover:text-evergreen dark:text-sage dark:hover:text-ivory"
           >
             Sign in
           </Link>
         </p>
       </div>
-    </div>
+      </div>
+    </SoftForestBackground>
   );
 }
 

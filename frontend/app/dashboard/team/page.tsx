@@ -149,10 +149,13 @@ export default function TeamPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-semibold tracking-tight text-[#172923]">
+        <p className="text-xs font-bold uppercase tracking-[0.14em] text-forest dark:text-sage">
+          Access &amp; Roles
+        </p>
+        <h1 className="mt-1 text-2xl font-bold tracking-tight text-ink-900 sm:text-3xl">
           Team &amp; Access Control
         </h1>
-        <p className="mt-0.5 text-sm text-[#63716A]">
+        <p className="mt-1 text-sm text-ink-600">
           Manage workspace members, RBAC permissions, deactivation, and pending
           invitations.
         </p>
@@ -169,9 +172,11 @@ export default function TeamPage() {
 
       {isAdmin && (
         <Card className="p-6">
-          <div className="mb-4 flex items-center gap-2">
-            <MailPlus className="h-4 w-4 text-[#173B32]" />
-            <h2 className="text-sm font-semibold text-[#172923]">
+          <div className="mb-4 flex items-center gap-2.5">
+            <span className="nm-inset flex h-8 w-8 items-center justify-center rounded-icon text-forest dark:text-sage">
+              <MailPlus className="h-4 w-4" />
+            </span>
+            <h2 className="text-base font-semibold text-ink-900">
               Invite Team Member
             </h2>
           </div>
@@ -210,32 +215,41 @@ export default function TeamPage() {
       )}
 
       <Card className="overflow-hidden">
-        <div className="border-b border-[#E1E6DF] px-5 py-3">
-          <h2 className="text-sm font-semibold text-[#172923]">
+        <div className="border-b border-border px-6 py-4">
+          <h2 className="text-base font-semibold text-ink-900">
             Workspace Members ({members.length})
           </h2>
         </div>
-        <div className="divide-y divide-[#E1E6DF]">
+        <div className="divide-y divide-border/70">
           {members.map((m) => {
             const isSelf = m.user_id === context?.user.id;
             return (
               <div
                 key={m.id}
-                className="flex flex-col gap-3 px-5 py-3.5 sm:flex-row sm:items-center sm:justify-between"
+                className="flex flex-col gap-3 px-6 py-4 sm:flex-row sm:items-center sm:justify-between"
               >
-                <div>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <p className="text-sm font-medium text-[#172923]">
-                      {m.full_name}
+                <div className="flex items-center gap-3">
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-forest text-xs font-bold text-ivory dark:bg-brand-600 dark:text-evergreen">
+                    {m.full_name
+                      .split(" ")
+                      .slice(0, 2)
+                      .map((p) => p[0]?.toUpperCase() ?? "")
+                      .join("") || "M"}
+                  </span>
+                  <div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <p className="text-sm font-semibold text-ink-900">
+                        {m.full_name}
+                      </p>
+                      <Badge tone={m.is_active ? "green" : "neutral"}>
+                        {m.is_active ? "Active" : "Inactive"}
+                      </Badge>
+                      {isSelf && <Badge tone="purple">You</Badge>}
+                    </div>
+                    <p className="text-xs text-ink-500">
+                      {m.email} · Joined {formatDate(m.joined_at)}
                     </p>
-                    <Badge tone={m.is_active ? "green" : "neutral"}>
-                      {m.is_active ? "Active" : "Inactive"}
-                    </Badge>
-                    {isSelf && <Badge tone="purple">You</Badge>}
                   </div>
-                  <p className="text-xs text-[#63716A]">
-                    {m.email} · Joined {formatDate(m.joined_at)}
-                  </p>
                 </div>
                 {isAdmin ? (
                   <div className="flex flex-wrap items-center gap-2">
@@ -282,20 +296,20 @@ export default function TeamPage() {
 
       {isAdmin && invites.length > 0 && (
         <Card className="overflow-hidden">
-          <div className="border-b border-[#E1E6DF] px-5 py-3">
-            <h2 className="text-sm font-semibold text-[#172923]">
+          <div className="border-b border-border px-6 py-4">
+            <h2 className="text-base font-semibold text-ink-900">
               Invitations ({invites.length})
             </h2>
           </div>
-          <div className="divide-y divide-[#E1E6DF]">
+          <div className="divide-y divide-border/70">
             {invites.map((inv) => (
               <div
                 key={inv.id}
-                className="flex flex-col gap-2 px-5 py-3 text-sm sm:flex-row sm:items-center sm:justify-between"
+                className="flex flex-col gap-2 px-6 py-4 text-sm sm:flex-row sm:items-center sm:justify-between"
               >
                 <div>
-                  <p className="font-medium text-[#172923]">{inv.email}</p>
-                  <p className="text-xs text-[#63716A]">
+                  <p className="font-semibold text-ink-900">{inv.email}</p>
+                  <p className="text-xs text-ink-500">
                     Expires {formatDate(inv.expires_at)}
                   </p>
                 </div>
@@ -308,7 +322,7 @@ export default function TeamPage() {
                     <Button
                       variant="ghost"
                       size="sm"
-                      className="text-[#C75A55] hover:bg-[#FAECEB]"
+                      className="text-semantic-error hover:bg-semantic-error/10"
                       onClick={() => void handleRevoke(inv)}
                     >
                       <XCircle className="h-3.5 w-3.5" /> Revoke

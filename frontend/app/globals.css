@@ -1,3 +1,5 @@
+@import "../styles/design-tokens.css";
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -5,18 +7,115 @@
 @layer base {
   html {
     scroll-behavior: smooth;
+    background-color: var(--ui-bg);
+    color: var(--ui-text);
   }
 
-  html,
   body {
-    background-color: #f5f1e8;
-    color: #172923;
-    @apply antialiased;
+    background-color: var(--ui-bg);
+    color: var(--ui-text);
+    line-height: 1.5;
+    @apply font-sans antialiased;
+    overflow-x: hidden;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    line-height: 1.2;
   }
 
   * {
-    border-color: #e1e6df;
+    border-color: var(--ui-border);
   }
+
+  *:focus-visible {
+    outline: 2px solid var(--ui-focus);
+    outline-offset: 2px;
+  }
+}
+
+/* Automatic Soft UI dark-mode adaptation for legacy hard-coded surface classes */
+.dark .bg-white {
+  background-color: var(--ui-elevated) !important;
+}
+.dark .bg-white\/90,
+.dark .bg-white\/80,
+.dark .bg-white\/70 {
+  background-color: rgba(41, 58, 50, 0.9) !important;
+}
+.dark .bg-\[\#F5F1E8\],
+.dark .bg-\[\#F5F1E8\]\/60,
+.dark .bg-\[\#F5F1E8\]\/55,
+.dark .bg-\[\#EAEFE8\] {
+  background-color: var(--ui-bg) !important;
+}
+.dark .bg-\[\#EAF0E9\],
+.dark .bg-\[\#EAF0E9\]\/60,
+.dark .bg-\[\#EAF0E9\]\/45,
+.dark .bg-\[\#EDF2EC\],
+.dark .bg-\[\#DCE5DA\] {
+  background-color: var(--ui-surface) !important;
+}
+.dark .text-\[\#172923\],
+.dark .text-\[\#102B25\] {
+  color: var(--ui-text) !important;
+}
+.dark .text-\[\#63716A\],
+.dark .text-\[\#52635A\],
+.dark .text-\[\#68776E\],
+.dark .text-\[\#89948D\] {
+  color: var(--ui-text-secondary) !important;
+}
+.dark .text-\[\#173B32\] {
+  color: #a8c7b6 !important;
+}
+.dark .border-\[\#E1E6DF\],
+.dark .border-\[\#D5DED4\],
+.dark .border-\[\#CED5CC\] {
+  border-color: var(--ui-border) !important;
+}
+.dark .divide-\[\#E1E6DF\] > :not([hidden]) ~ :not([hidden]),
+.dark .divide-ink-100 > :not([hidden]) ~ :not([hidden]) {
+  border-color: var(--ui-border) !important;
+}
+.dark .hover\:bg-\[\#EDF2EC\]:hover,
+.dark .hover\:bg-\[\#E3EAE1\]:hover,
+.dark .hover\:bg-\[\#EAF0E9\]:hover {
+  background-color: rgb(var(--rgb-hover)) !important;
+}
+.dark .bg-\[\#EAF3EE\] {
+  background-color: rgba(39, 131, 93, 0.2) !important;
+}
+.dark .text-\[\#1F6A4B\] {
+  color: #7ee0b4 !important;
+}
+.dark .bg-\[\#FBF4E7\] {
+  background-color: rgba(169, 109, 32, 0.2) !important;
+}
+.dark .text-\[\#9A6A22\] {
+  color: #f3c677 !important;
+}
+.dark .bg-\[\#FAECEB\] {
+  background-color: rgba(183, 71, 71, 0.2) !important;
+}
+.dark .text-\[\#A24440\] {
+  color: #f4a3a3 !important;
+}
+.dark .bg-\[\#EAF0F6\] {
+  background-color: rgba(55, 109, 155, 0.2) !important;
+}
+.dark .text-\[\#355E84\] {
+  color: #9ec8ec !important;
+}
+
+/* Crisp contrast plate for PNG lockup on dark surfaces */
+.logo-plate {
+  background-color: #f5f1e8;
+}
+.dark .logo-plate {
+  background-color: #f5f1e8 !important;
 }
 
 @layer utilities {

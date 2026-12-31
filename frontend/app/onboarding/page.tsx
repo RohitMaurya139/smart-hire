@@ -4,6 +4,8 @@ import React, { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Building2, MailCheck } from "lucide-react";
 
+import { SoftForestBackground } from "@/components/background/soft-forest-background";
+import { ThemeToggle } from "@/components/theme/theme-provider";
 import { BrandLogo } from "@/components/ui/brand-logo";
 import {
   Alert,
@@ -21,6 +23,7 @@ import {
   getStoredToken,
   setStoredToken,
 } from "@/lib/api";
+import { cn } from "@/lib/utils";
 import type { AuthTokenResponse, UserSummary } from "@/types/api";
 
 export default function OnboardingPage() {
@@ -104,40 +107,47 @@ export default function OnboardingPage() {
 
   if (loading || !user) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[#F5F1E8]">
+      <div className="flex min-h-screen items-center justify-center bg-soft-forest">
         <PageLoader label="Preparing onboarding..." />
       </div>
     );
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-[#F5F1E8] px-4 py-12">
+    <SoftForestBackground variant="auth">
+      <div className="relative flex min-h-screen items-center justify-center px-4 py-12">
+      <div className="absolute right-5 top-5">
+        <ThemeToggle />
+      </div>
+
       <div className="w-full max-w-lg space-y-6">
         <div className="text-center">
-          <div className="inline-flex">
-            <BrandLogo variant="lockup" size="lg" />
+          <div className="logo-plate inline-flex rounded-input px-3.5 py-2 shadow-soft">
+            <BrandLogo variant="lockup" size="md" />
           </div>
-          <h1 className="mt-5 text-2xl font-semibold tracking-tight text-ink-900">
+          <h1 className="mt-6 text-2xl font-bold tracking-tight text-ink-900">
             Welcome, {user.full_name.split(" ")[0]}
           </h1>
-          <p className="mt-1 text-sm text-ink-500">
-            Signed in as <span className="font-medium text-ink-700">{user.email}</span>.
+          <p className="mt-1.5 text-sm text-ink-600">
+            Signed in as{" "}
+            <span className="font-semibold text-ink-900">{user.email}</span>.
             Create your organization workspace or join an existing team.
           </p>
         </div>
 
-        <div className="grid grid-cols-2 gap-2 rounded-xl border border-ink-200 bg-white p-1">
+        <div className="nm-inset grid grid-cols-2 gap-1.5 rounded-input p-1.5">
           <button
             type="button"
             onClick={() => {
               setMode("create");
               setError(null);
             }}
-            className={`inline-flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-xs font-medium transition-colors ${
+            className={cn(
+              "inline-flex items-center justify-center gap-2 rounded-btn px-3 py-2.5 text-xs font-semibold transition-all",
               mode === "create"
-                ? "bg-ink-900 text-white"
-                : "text-ink-600 hover:bg-ink-100"
-            }`}
+                ? "nm-brand-btn"
+                : "text-ink-600 hover:text-ink-900"
+            )}
           >
             <Building2 className="h-3.5 w-3.5" />
             Create Organization
@@ -148,18 +158,19 @@ export default function OnboardingPage() {
               setMode("invite");
               setError(null);
             }}
-            className={`inline-flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-xs font-medium transition-colors ${
+            className={cn(
+              "inline-flex items-center justify-center gap-2 rounded-btn px-3 py-2.5 text-xs font-semibold transition-all",
               mode === "invite"
-                ? "bg-ink-900 text-white"
-                : "text-ink-600 hover:bg-ink-100"
-            }`}
+                ? "nm-brand-btn"
+                : "text-ink-600 hover:text-ink-900"
+            )}
           >
             <MailCheck className="h-3.5 w-3.5" />
             Accept Invitation
           </button>
         </div>
 
-        <Card className="p-6">
+        <Card variant="elevated" className="p-7">
           {error && (
             <div className="mb-4">
               <Alert tone="error" message={error} />
@@ -227,6 +238,7 @@ export default function OnboardingPage() {
           )}
         </Card>
       </div>
-    </div>
+      </div>
+    </SoftForestBackground>
   );
 }

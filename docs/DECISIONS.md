@@ -171,3 +171,11 @@
 - **Rationale:** Render Free blocks outbound SMTP ports `465`/`587` and wipes local disk uploads on restart. Running Postgres 16 + FastAPI + Caddy on one EC2 Free Tier instance gives automatic Let's Encrypt TLS, persistent resume storage, zero cold starts, full Custom SMTP compatibility, and minimal vendor sprawl (₹0 target with mandatory AWS Budgets alert).
 - **Alternatives Considered:** Render Free + Neon Free (blocks SMTP ports `465`/`587`, requires paid or HTTPS email API workarounds), Nginx + Certbot (more moving parts than Caddy automatic TLS).
 - **Consequences:** `docker compose -f docker-compose.prod.yml config --quiet` passes cleanly. User must launch the EC2 instance, set an AWS Budgets alert, configure DNS + server `.env`, and import `frontend/` into Vercel (see `docs/DEPLOYMENT_GUIDE.md`).
+
+## ADR-022 — Soft Forest Neumorphism Design System, Dual Theme & Command Palette
+- **Date:** 2026-12-31
+- **Status:** Accepted (extends `ADR-009` and `ADR-013`)
+- **Decision:** Upgrade the frontend UI across all 21 routes to the **Soft Forest Neumorphism** design system (`frontend/styles/design-tokens.css` + CSS-variable-backed `tailwind.config.ts` with `darkMode: "class"`), adding Light (`#EAEFE8`) and Dark (`#202C27`) theme persistence (`localStorage: smarthire_theme` + anti-flash script), **Plus Jakarta Sans** via non-blocking `<link>` in `layout.tsx` (preserving offline `next build` safety per `ADR-009`), expanded Soft UI primitives (`Button` variants, `Card` variants, `Dialog`, `Skeleton`, `DataTableContainer`), and a keyboard-accessible `Ctrl/Cmd + K` `CommandPalette`.
+- **Rationale:** Gives SmartHire a distinctive, cohesive, tactile B2B SaaS identity with zero extra npm dependencies, zero backend/schema changes, and full accessibility/contrast in both Light and Dark themes.
+- **Alternatives Considered:** `next/font/google` (rejected — breaks offline sandbox builds), installing `next-themes` / `@radix-ui/react-dialog` (unnecessary bloat when a lightweight React context + accessible `Dialog` covers the requirement cleanly).
+- **Consequences:** All 24/24 static routes build cleanly (`next@15.5.31`) with 0 TypeScript errors and zero added dependencies. Legacy hex classes inside sub-pages inherit dark-mode contrast overrides in `globals.css` while newer/upgraded views use semantic tokens directly.

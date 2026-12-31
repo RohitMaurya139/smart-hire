@@ -35,7 +35,7 @@
 - [x] Local storage abstraction (`StorageBackend` + safe PDF/DOCX validation).
 - [x] Public job apply form with explicit consent capture (`POST /api/v1/public/jobs/{job_id}/apply` + `/jobs` Apply panel).
 - [x] Resume upload and local text extraction (`pypdf` / `python-docx`).
-- [x] DB models: `resume_files`, `candidate_skills`, `candidate_experiences`, `candidate_education`, `matching_runs`, `matching_evidence`. *(Initial Alembic migration revision + live PostgreSQL verification remaining.)*
+- [x] DB models: `resume_files`, `candidate_skills`, `candidate_experiences`, `candidate_education`, `matching_runs`, `matching_evidence`. *(Initial Alembic migration revision & live PostgreSQL 16 verification completed in Phase 6.)*
 - [x] Live free-tier LLM adapters (`gemini`, `groq`, `nvidia`) verified via `/models` discovery.
 - [x] Structured resume parsing workflow with strict Pydantic schema, provenance, and `/dashboard/resumes` inspector UI.
 - [x] Explainable job-relevance matching workflow (`evidence_found`, `not_found`, `needs_verification` + deterministic coverage calculation).
@@ -48,7 +48,7 @@
 - [x] Side-by-side candidate comparison (`GET /api/v1/assistant/compare` evidence matrix, never opaque ranking).
 - [x] AI Recruiter Assistant with allowlisted read-only tools first + mandatory human-confirmation guardrail (`/dashboard/assistant`).
 - [x] AI JD drafting & inclusive-language suggestions (never auto-published; JD Draft Studio tab in `/dashboard/assistant`).
-- [ ] Optional LangGraph multi-node supervisor orchestration & AI analytics narrative reports (scheduled for Phase 4/5 polish).
+- [ ] Optional AI analytics narrative reports (LangGraph multi-step recruiter agent completed in Phase 7 Item #3).
 
 ## Phase 4 — Recruitment Automation *(Complete & Verified)*
 *Dependencies: Phase 1 applications pipeline + Phase 3 interview prep.*

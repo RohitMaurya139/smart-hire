@@ -25,7 +25,7 @@ const FAQ_ITEMS = [
   },
   {
     q: "Which AI providers does SmartHire support?",
-    a: "SmartHire uses a centralized, provider-agnostic multi-LLM router supporting a zero-cost deterministic mock mode for local dev and testing, plus optional free-tier APIs from Google Gemini, Groq, and NVIDIA NIM configured strictly on the backend.",
+    a: "SmartHire uses a centralized, provider-agnostic multi-LLM router supporting a zero-cost deterministic mock mode for local dev and testing, plus optional APIs from Google Gemini, Groq, and NVIDIA NIM configured strictly on the backend.",
   },
   {
     q: "How does Google sign-in work?",
@@ -37,24 +37,39 @@ export function FaqAccordion() {
   const [openIndex, setOpenIndex] = useState<number | null>(0);
 
   return (
-    <div className="divide-y divide-[#E1E6DF] rounded-2xl border border-[#E1E6DF] bg-white">
+    <div className="space-y-3">
       {FAQ_ITEMS.map((item, idx) => {
         const isOpen = openIndex === idx;
         return (
-          <div key={item.q}>
+          <div
+            key={item.q}
+            className={cn(
+              "overflow-hidden rounded-card transition-all duration-200",
+              isOpen ? "nm-raised" : "nm-raised-sm"
+            )}
+          >
             <button
               type="button"
               aria-expanded={isOpen}
               onClick={() => setOpenIndex(isOpen ? null : idx)}
-              className="flex w-full items-center justify-between gap-4 px-6 py-4 text-left text-sm font-medium text-[#172923] transition-colors hover:bg-[#EDF2EC]/70"
+              className="flex w-full items-center justify-between gap-4 px-6 py-4 text-left text-sm font-semibold text-ink-900 transition-colors hover:text-forest dark:hover:text-ivory"
             >
               <span>{item.q}</span>
-              <ChevronDown
+              <span
                 className={cn(
-                  "h-4 w-4 shrink-0 text-[#63716A] transition-transform duration-200",
-                  isOpen && "rotate-180 text-[#173B32]"
+                  "flex h-7 w-7 shrink-0 items-center justify-center rounded-btn transition-all duration-200",
+                  isOpen
+                    ? "nm-inset text-forest dark:text-sage"
+                    : "nm-soft text-ink-500"
                 )}
-              />
+              >
+                <ChevronDown
+                  className={cn(
+                    "h-4 w-4 transition-transform duration-200",
+                    isOpen && "rotate-180"
+                  )}
+                />
+              </span>
             </button>
             <AnimatePresence initial={false}>
               {isOpen && (
@@ -65,7 +80,7 @@ export function FaqAccordion() {
                   transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
                   className="overflow-hidden"
                 >
-                  <p className="px-6 pb-5 text-sm leading-relaxed text-[#63716A]">
+                  <p className="border-t border-border/60 px-6 pb-5 pt-3.5 text-sm leading-relaxed text-ink-600">
                     {item.a}
                   </p>
                 </motion.div>

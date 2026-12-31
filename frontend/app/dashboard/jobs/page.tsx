@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import React, { useCallback, useEffect, useState } from "react";
 import { Briefcase, Plus, Search, Sparkles, Trash2, UserPlus, X } from "lucide-react";
@@ -624,13 +624,13 @@ export default function JobsPage() {
               </div>
 
               {rediscoveryOpenId === job.id && (
-                <div className="mt-4 rounded-xl border border-[#E1E6DF] bg-[#EAF0E9]/45 p-4">
+                <div className="mt-4 rounded-xl border border-border bg-soft-green/55 p-4">
                   <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                     <div>
-                      <p className="text-xs font-semibold text-[#172923]">
+                      <p className="text-xs font-semibold text-ink-900">
                         Rediscovered Past Candidates (Semantic Embeddings)
                       </p>
-                      <p className="text-[11px] text-[#63716A]">
+                      <p className="text-[11px] text-ink-600">
                         Bias-free similarity over role title, skills &amp; summary — never
                         auto-adds without your click.
                       </p>
@@ -643,16 +643,16 @@ export default function JobsPage() {
                   </div>
 
                   {rediscoveryBusy && !rediscoveryData[job.id] ? (
-                    <p className="py-4 text-center text-xs text-[#63716A]">
+                    <p className="py-4 text-center text-xs text-ink-600">
                       Computing semantic similarity...
                     </p>
                   ) : !rediscoveryData[job.id] ||
                     rediscoveryData[job.id].results.length === 0 ? (
-                    <p className="py-4 text-center text-xs text-[#63716A]">
+                    <p className="py-4 text-center text-xs text-ink-600">
                       No additional unlinked candidates in your workspace yet.
                     </p>
                   ) : (
-                    <div className="divide-y divide-[#E1E6DF] rounded-lg border border-[#E1E6DF] bg-white">
+                    <div className="divide-y divide-border/70 rounded-lg border border-border bg-white">
                       {rediscoveryData[job.id].results.map((cand) => (
                         <div
                           key={cand.candidate_id}
@@ -660,14 +660,14 @@ export default function JobsPage() {
                         >
                           <div className="min-w-0">
                             <div className="flex flex-wrap items-center gap-2">
-                              <span className="text-xs font-semibold text-[#172923]">
+                              <span className="text-xs font-semibold text-ink-900">
                                 {cand.full_name}
                               </span>
                               <Badge tone="green">
                                 {cand.similarity_percent}% similarity
                               </Badge>
                             </div>
-                            <p className="mt-0.5 text-[11px] text-[#63716A]">
+                            <p className="mt-0.5 text-[11px] text-ink-600">
                               {cand.current_title ?? "Role unlisted"} ·{" "}
                               {cand.location ?? "Location unlisted"}
                             </p>

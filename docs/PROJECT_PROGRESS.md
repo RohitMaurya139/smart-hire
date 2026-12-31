@@ -1,8 +1,8 @@
 # Project Progress — SmartHire
 
-> **Last Updated:** 2026-12-27
-> **Current Phase:** **Phases 0–7 + Custom SMTP (`ADR-019`/`ADR-020`) + Vercel/AWS EC2 Deploy Prep (`ADR-021`) Complete — Ready to Launch**
-> **Overall Status:** All Phase 0–7 features, Autopilot parity fix, AppShell polish, `/dashboard/how-to-use`, encrypted Custom SMTP + Owner/Admin RBAC redaction, backend packaging fixes, root `.dockerignore`, AWS EC2 Docker Compose + Caddy HTTPS (`docker-compose.prod.yml`, `Caddyfile`), and Vercel config (`frontend/vercel.json`) are ready! Verified: `51/51` full `pytest` (baseline), `5/5` hardening/Alembic `pytest`, `0` ruff errors, `0` TS errors, `docker compose -f docker-compose.prod.yml config --quiet` exit `0`, and `d1e2f3a4b5c6 (head)`. Clean `next build` requires stopping the external `next dev` server first.
+> **Last Updated:** 2026-12-31
+> **Current Phase:** **LIVE IN PRODUCTION + Soft Forest Neumorphism UI Redesign Complete**
+> **Overall Status:** Phases 0–7, encrypted per-workspace Custom SMTP (`ADR-019`/`ADR-020`), deployment hardening (`ADR-021`), live production deployment (Vercel + AWS EC2 + PostgreSQL 16 + Caddy HTTPS), hygiene/doc sync (session 023), and the complete **Soft Forest Neumorphism Light/Dark UI redesign** (`ADR-022`, session 024) are complete! Verified locally on 2026-12-31: `51/51` `pytest` (unchanged backend), `0` `ruff` errors, `0` TS errors, and `24/24` Next.js 15.5.31 static routes (`17.4s`).
 
 ---
 
@@ -163,6 +163,17 @@
   - Updated `docs/DEPLOYMENT_GUIDE.md` with the complete step-by-step Vercel + AWS EC2 Free Tier runbook (`$1` billing alert, Security Group, `2 GB` swapfile, secret generation, backups, checklist).
   - Logged `docs/session-logs/021-ec2-vercel-deploy-prep.md`.
 
+- **Live Production Deployment — Vercel + AWS EC2 Free Tier (`2026-12-27`):**
+  - Verified clean Next.js 15.5.31 production build (`24/24` static routes, `18.2s`), committed & pushed `d6c2f48` to `origin/master`.
+  - Created AWS Budgets **`My Zero-Spend Budget` (`$1.00`)** in `ap-south-1` (Mumbai).
+  - Launched **`smarthire-api`** (`t3.micro`, Ubuntu `26.04.1 LTS`, `20 GiB gp3`, SSH port `22` locked to user IP, `80`/`443` public), configured `2 GB` swap, Docker `29.10.2`, and Compose `v5.8.1`.
+  - Pointed DuckDNS **`smarthire-rohit.duckdns.org`** → `13.204.85.168`.
+  - Generated server-only `~/smarthire/.env` (fresh `JWT_SECRET_KEY`, `POSTGRES_PASSWORD`, `SMTP_ENCRYPTION_KEY`) and deployed `docker-compose.prod.yml`: private Postgres 16 healthy, Alembic auto-migrated, persistent `smarthire_uploads` volume, and Caddy Let's Encrypt HTTPS verified live (`https://smarthire-rohit.duckdns.org/health`).
+  - Deployed frontend on **Vercel** (`Root Directory = frontend`, `NEXT_PUBLIC_API_BASE_URL=https://smarthire-rohit.duckdns.org/api/v1`) → **https://smart-hire-drab-tau.vercel.app**.
+  - Updated `CORS_ORIGINS` & `FRONTEND_URL` on EC2 and verified `OPTIONS /api/v1/auth/login` returns `access-control-allow-origin: https://smart-hire-drab-tau.vercel.app`.
+  - Verified `/register` live on Vercel, then enabled **Google OAuth** (`google_oauth_enabled: true`) and **live Multi-LLM** (`ai_provider: gemini`, `ai_model: gemini-helium`, `ai_available: true`, `ai_fallback_providers: ["groq"]`) in EC2 `~/smarthire/.env` and verified both `/health` and `/api/v1/auth/config` live!
+  - Logged `docs/session-logs/022-live-production-deployment.md`.
+
 - **Per-Workspace Sender Name, Reply-To & Encrypted Custom SMTP (`ADR-019`, 2026-12-27):**
   - Installed `cryptography==45.0.7` (`backend/pyproject.toml`, `backend/requirements.txt`) and added `backend/app/core/crypto.py` (Fernet encryption, optional `SMTP_ENCRYPTION_KEY`).
   - Added 9 columns to `organizations` (`email_sender_name`, `email_reply_to`, `custom_smtp_enabled`, `custom_smtp_host`, `custom_smtp_port`, `custom_smtp_username`, `custom_smtp_password_encrypted`, `custom_smtp_from_email`, `custom_smtp_use_tls`) + Alembic migration `d1e2f3a4b5c6` (**applied live on PostgreSQL 16!**).
@@ -173,6 +184,26 @@
   - Fixed sidebar/navbar `h-16` alignment (`shrink-0`, `min-h-0`), added invisible `.scrollbar-none` scrollbar, added persistent collapsible desktop sidebar icon rail (`PanelLeftClose`/`PanelLeftOpen` + `BrandLogo iconOnly`), removed `P2`/`P3`/`P4`/`P5` badges, and added searchable `/dashboard/how-to-use` HR handbook tab.
   - Seeded 5 published job openings with structured requirements inside `Newgen Technology pvt. ltd` workspace via `JobService.create_job()` (total 6 jobs).
   - Logged `docs/session-logs/019-workspace-custom-smtp-and-ui-polish.md`.
+
+- **Layered Soft UI Background System & Premium Subtle Motion (2026-12-31):**
+  - Extended `frontend/styles/design-tokens.css` with ambient lighting tokens, `--shadow-floating`/`--shadow-hover`, motion tokens (`180ms`/`300ms`/`600ms`), deep forest dark palette (`#14251F` main bg / `#20372E` card / `#243C33` raised / `#EDF3EC` text), slow GPU-only CSS keyframes (`ambient-float-a` 24s, `ambient-float-b` 28s, `ambient-drift` 34s), `.nm-hover-lift`, `.nm-band-alt`, and mandatory `@media (prefers-reduced-motion: reduce)`.
+  - Created `frontend/components/background/soft-forest-background.tsx` (`SoftForestBackground`, `AmbientGlow`, `FloatingSurface`, `InsetSurface`, `SoftArcAccent` — all `aria-hidden` & `pointer-events-none`).
+  - Enhanced `frontend/components/motion/motion-primitives.tsx` (`HeadingReveal`, `ScrollReveal`, `StaggerContainer`, `MotionCard`), added scroll-aware elevation to `MarketingNavbar`, upgraded `app/page.tsx` with alternating Soft Forest / Warm Ivory layered bands & subtle floating edge shapes, applied restrained ambient lighting in `AppShell` (zero floating shapes behind tables/Kanban), wrapped `/login`/`/register`/`/onboarding` in `SoftForestBackground variant="auth"`, staggered KPI entrances on `/dashboard`, and updated Dark Theme swatch label in `/dashboard/settings` (`#14251F`).
+  - Verified `tsc --noEmit` (`0` errors) and `next build` webpack compile (`✓ Compiled successfully in 27.4s`, type validation passed); final `Collecting page data` hit concurrent host `next dev` writing `static/development/_buildManifest.js` into shared `.next/` — stop `next dev` once to run clean final `next build`.
+  - Logged `docs/session-logs/025-layered-soft-ui-background-and-motion.md`.
+
+- **Soft Forest Neumorphism Complete UI Redesign (`ADR-022`, 2026-12-31):**
+  - Created `frontend/styles/design-tokens.css` (Light `#EAEFE8` & Dark `#202C27` dual-direction shadow & color tokens, radii, spacing), `frontend/components/theme/theme-provider.tsx` (`ThemeProvider`, `ThemeToggle`, `localStorage: smarthire_theme`), and `frontend/components/ui/command-palette.tsx` (`Ctrl/Cmd + K`).
+  - Upgraded `tailwind.config.ts` (`darkMode: "class"`, CSS-variable tokens, Plus Jakarta Sans), `app/globals.css`, `app/layout.tsx` (non-blocking Plus Jakarta Sans `<link>` + anti-flash script), `components/ui/primitives.tsx` (`"use client"`, full Soft UI buttons/inputs/cards/badges/`Dialog`/`Skeleton`/`DataTableContainer`), `components/auth/google-auth-button.tsx`, `components/layout/app-shell.tsx`, and all marketing components (`navbar`, `footer`, `dashboard-preview`, `faq-accordion`).
+  - Redesigned all 21 `page.tsx` routes: public landing (`/` with `"Recruit Smarter. Hire Better. Grow Faster."` hero), `/login`, `/register`, `/onboarding`, `/jobs`, `/privacy`, `/terms`, `/auth/callback`, Bento `/dashboard`, Master-Detail `/dashboard/candidates`, recessed-column Kanban `/dashboard/applications`, dark-aware Recharts `/dashboard/analytics`, `/dashboard/assistant`, Appearance card in `/dashboard/settings`, `/dashboard/team`, `/dashboard/onboarding`, and token-upgraded `/dashboard/{communications,interviews,jobs,resumes,how-to-use}`.
+  - Zero new npm dependencies, zero backend/schema changes; verified `tsc --noEmit` (`0` errors) and `next build` (`24/24` static pages in `17.4s`).
+  - Logged `docs/session-logs/024-soft-forest-neumorphism-redesign.md`.
+
+- **Hygiene, Memory Doc Sync & Dashboard AI Badge Fix (2026-12-31):**
+  - Fixed hardcoded `(₹0 mode)` suffix in `frontend/app/dashboard/page.tsx` so `AI Engine: <PROVIDER>` displays `(₹0 mode)` only for `mock` and `(live)` for live providers (`gemini`, `groq`, `nvidia`).
+  - Untracked 7 legacy synthetic `.docx` artifacts from the Git index under `storage/` via `git rm --cached` (local copies preserved on disk; `storage/` already in `.gitignore`).
+  - Reconciled stale status/next-action entries across `PROJECT_CONTEXT.md`, `docs/DEVELOPMENT_ROADMAP.md`, `docs/PROJECT_PROGRESS.md`, `docs/CURRENT_TASK.md`, and `docs/CHANGELOG.md`.
+  - Logged `docs/session-logs/023-hygiene-doc-sync-and-dashboard-badge.md`.
 
 - **Candidate Creation Autopilot Parity Fix (2026-12-27):**
   - Wired `AutopilotService(self.db).on_application_received(...)` into `CandidateService.create_candidate()` whenever `payload.job_id` is provided (flushing `Application` to obtain `created_app_id`, committing first, matching `ApplicationService.create_application()`), with no breaking change to `CandidateResponse`.
@@ -186,18 +217,16 @@
 
 ## Pending Tasks
 
-- **Database verification:** Generate initial Alembic migration (`alembic revision --autogenerate`) and verify against live PostgreSQL 16 via Docker Compose (`docker compose up -d postgres`).
-- **Phase 2 (Resume Intelligence):** PDF/DOCX upload & safe validation, local text extraction (`pypdf` / `python-docx`), live free-tier LLM adapters (`gemini`, `groq`, `nvidia`), LangGraph resume parsing, explainable job-relevance matching, public apply form with consent capture.
-- **Phase 3 (AI Recruitment):** Interview question generation & rubrics, candidate comparison, AI recruiter assistant with read-only tools first & human confirmation, AI analytics narrative reports.
-- **Phase 4 (Recruitment Automation):** Drag-and-drop Kanban pipeline, interview scheduling, human-approved communication drafts.
-- **Phase 5 (Analytics & SaaS):** Recharts visualizations, invitation acceptance, CSV export, onboarding module.
-- **Phase 6 (Hardening & Deployment):** Playwright E2E, `HttpOnly` cookie/CSRF hardening, rate limiting, ₹0 cloud deployment evaluation.
+- **Phase 2 remaining item:** Duplicate candidate detection with manual review path (never auto-merge).
+- **Optional enhancements:** AI analytics narrative reports; Redis background queue only if bulk processing scale requires it (deferred — ₹0 target).
+- **Pre-commercial follow-ups (`docs/TODO.md`):** Playwright E2E smoke suite, `HttpOnly` cookie + CSRF token migration, free encrypted object storage (e.g., Cloudflare R2), and online dependency security audit (`pnpm audit`, `pip-audit`).
+- **Manual production verification:** Test Custom SMTP `Send Test Email` and PDF/DOCX upload persistence across `backend` restart on EC2; rotate DuckDNS token; inspect EC2 logs for why JD Draft fell back from `gemini-helium` to `groq · openai/gpt-oss-20b`.
 
 ## Known Issues / Environment Notes
 
-- 7 synthetic `.docx` test artifacts under `storage/` remain tracked in Git from earlier commits (`83ec5bb`, `44d0af6`, `3fe4662`) before `storage/` was added to `.gitignore`. Untracking them requires explicit cleanup (`git rm -r --cached storage/`).
+- 7 legacy synthetic `.docx` test artifacts under `storage/` have been removed from the Git index (`git rm --cached`, staged for commit); local copies remain on disk and are ignored by `.gitignore`.
 - Next.js dev overlay showed `"1 Issue"` in a prior user screenshot; not yet inspected in browser devtools.
-- Live Gmail SMTP inbox delivery and browser E2E walkthrough await manual user testing after restarting `uvicorn`.
+- Live Gmail SMTP inbox delivery and browser E2E walkthrough await manual user testing on production / after restarting `uvicorn`.
 - `email-validator` enforces RFC 6761 and rejects `.local` / `.invalid` synthetic domains; all tests and `scripts/seed_dev.py` use RFC 2606 `example.com` addresses instead.
 - Windows host listeners occupy ports `5432` and `5433`; Docker Compose PostgreSQL 16 runs on **`127.0.0.1:5439`** via `${POSTGRES_PORT:-5432}`.
 - PowerShell execution policy blocks `.ps1` shims for `npm`/`pnpm`; use `npm.cmd`/`pnpm.cmd`.
@@ -207,26 +236,21 @@
 
 | Check | Command | Result |
 |---|---|---|
-| Backend unit, API, RBAC, tenant isolation, multi-LLM, discovery, embeddings, OAuth, Phases 2–7, custom SMTP + RBAC redaction & Alembic round-trip tests | `backend\.venv\Scripts\pytest.exe backend -v` | **PASS** — **51 passed, 0 warnings in 35.97s** |
-| Live PostgreSQL 16 Alembic revision | `alembic current` (from `backend/`) | **PASS** — `d1e2f3a4b5c6 (head)` |
-| Live Docker PostgreSQL 16.16 migration & seed | `alembic upgrade head → downgrade base → upgrade head` + `seed_dev.py` (`127.0.0.1:5439`) | **PASS** — 22 tables created (21 domain + `alembic_version`), 3 jobs / 5 candidates / 5 apps seeded |
-| Offline PostgreSQL DDL generation | `alembic upgrade head --sql` (`postgresql+psycopg://...`) | **PASS** — 22 `CREATE TABLE` statements (21 domain + `alembic_version`) |
-| Python lint & formatting | `backend\.venv\Scripts\ruff.exe check --config backend\pyproject.toml ai_engine backend scripts` | **PASS** — All checks passed (0 errors) |
-| Synthetic DB seed (updated schema) | `backend\.venv\Scripts\python.exe scripts\seed_dev.py` | **PASS** — Seeded `Kaveri Tech Solutions` (3 jobs, 5 candidates, 1 org) |
-| Frontend TypeScript strict check | `pnpm.cmd --dir frontend run typecheck` | **PASS** — 0 errors |
-| Frontend production build | `pnpm.cmd --dir frontend run build` | **PASS** — 23/23 routes built cleanly (Next.js 15.5.31) |
-| Secret & `.env` hygiene scan | PowerShell recursive regex + filename scan | **PASS** — 0 stray `.env` files, 0 secret matches |
+| Backend unit, API, RBAC, tenant isolation, multi-LLM, discovery, embeddings, OAuth, Phases 2–7, custom SMTP + RBAC redaction & Alembic round-trip tests | `backend\.venv\Scripts\pytest.exe backend -v` | **PASS** — **51 passed, 0 warnings in 29.48s** (2026-12-31) |
+| Live PostgreSQL 16 Alembic revision | `alembic current` (from `backend/`) | **PASS** — `d1e2f3a4b5c6 (head)` (prior session) |
+| Live Docker PostgreSQL 16.16 migration & seed | `alembic upgrade head → downgrade base → upgrade head` + `seed_dev.py` (`127.0.0.1:5439`) | **PASS** — 22 tables created (21 domain + `alembic_version`), 3 jobs / 5 candidates / 5 apps seeded (prior session) |
+| Offline PostgreSQL DDL generation | `alembic upgrade head --sql` (`postgresql+psycopg://...`) | **PASS** — 22 `CREATE TABLE` statements (21 domain + `alembic_version`) (prior session) |
+| Python lint & formatting | `backend\.venv\Scripts\ruff.exe check --config backend\pyproject.toml ai_engine backend scripts` | **PASS** — All checks passed (0 errors, 2026-12-31) |
+| Synthetic DB seed (updated schema) | `backend\.venv\Scripts\python.exe scripts\seed_dev.py` | **PASS** — Seeded `Kaveri Tech Solutions` (3 jobs, 5 candidates, 1 org) (prior session) |
+| Frontend TypeScript strict check | `pnpm.cmd --dir frontend run typecheck` | **PASS** — 0 errors (2026-12-31) |
+| Frontend production build | `pnpm.cmd --dir frontend run build` | **PASS** — 24/24 static pages built cleanly in 18.6s (Next.js 15.5.31, 2026-12-31) |
+| Secret & `.env` hygiene scan | PowerShell recursive regex + filename scan | **PASS** — 0 stray `.env` files, 0 secret matches (prior session; re-check before commit) |
 
 ## Next Implementation Milestone
 
-**Phase 7 — AI Automation & Autopilot Upgrades** (ordered checklist saved in [`docs/TODO.md`](./TODO.md)):
-1. ~~Event-Driven Autopilot Pipeline~~ *(Complete & Verified)*
-2. ~~Bulk Resume Upload & Triage Queue~~ *(Complete & Verified)*
-3. ~~Real Multi-Step LangGraph Recruiter Agent~~ *(Complete & Verified)*
-4. ~~Semantic Talent Rediscovery (Embeddings)~~ *(Complete & Verified)*
-5. ~~One-Click Real Email Sending (Free SMTP / Gmail App Password)~~ *(Complete & Verified)*
-
-All Phase 7 automation upgrades are complete! Pre-commercial follow-ups (Playwright E2E, `HttpOnly` cookie + CSRF token, free encrypted object storage e.g. Cloudflare R2) remain tracked in [`docs/TODO.md`](./TODO.md).
+**All Phase 0–7 milestones and live production deployment are complete.** Recommended next task (in roadmap priority order):
+1. **Duplicate candidate detection (manual review path only — never auto-merge)** — last unchecked Phase 2 core item in [`docs/DEVELOPMENT_ROADMAP.md`](./DEVELOPMENT_ROADMAP.md).
+2. **Pre-commercial follow-ups (`docs/TODO.md`):** Playwright E2E smoke suite, `HttpOnly` cookie + CSRF token migration, free encrypted object storage (Cloudflare R2), and online dependency security audit.
 
 ## Recently Modified Files
 

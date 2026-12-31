@@ -17,7 +17,7 @@ import {
   statusBadgeTone,
 } from "@/components/ui/primitives";
 import { ApiError, apiRequest } from "@/lib/api";
-import { formatLabel } from "@/lib/utils";
+import { cn, formatLabel } from "@/lib/utils";
 import type {
   ApplicationItem,
   OnboardingChecklistItem,
@@ -164,10 +164,13 @@ export default function OnboardingPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-semibold tracking-tight text-[#172923]">
+        <p className="text-xs font-bold uppercase tracking-[0.14em] text-forest dark:text-sage">
+          Post-Selection
+        </p>
+        <h1 className="mt-1 text-2xl font-bold tracking-tight text-ink-900 sm:text-3xl">
           Candidate Onboarding
         </h1>
-        <p className="mt-0.5 text-sm text-[#63716A]">
+        <p className="mt-1 text-sm text-ink-600">
           Transition human-selected candidates into structured joining
           checklists and editable offer drafts.
         </p>
@@ -177,12 +180,14 @@ export default function OnboardingPage() {
       {feedback && <Alert tone="success" message={feedback} />}
 
       <Card className="p-6">
-        <h2 className="mb-4 flex items-center gap-2 text-sm font-semibold text-[#172923]">
-          <Plus className="h-4 w-4 text-[#173B32]" />
+        <h2 className="mb-4 flex items-center gap-2.5 text-base font-semibold text-ink-900">
+          <span className="nm-inset flex h-8 w-8 items-center justify-center rounded-icon text-forest dark:text-sage">
+            <Plus className="h-4 w-4" />
+          </span>
           Start Onboarding from Selected Application
         </h2>
         {availableApps.length === 0 ? (
-          <p className="text-xs text-[#63716A]">
+          <p className="text-xs text-ink-600">
             Move a candidate to the <strong>Selected</strong> stage in the
             Applications pipeline to start onboarding.
           </p>
@@ -220,7 +225,7 @@ export default function OnboardingPage() {
       </Card>
 
       <div className="grid gap-6 lg:grid-cols-12">
-        <div className="space-y-2.5 lg:col-span-4">
+        <div className="space-y-3 lg:col-span-4">
           {records.length === 0 ? (
             <EmptyState
               icon={<UserCheck className="h-5 w-5" />}
@@ -230,25 +235,28 @@ export default function OnboardingPage() {
           ) : (
             records.map((rec) => {
               const done = rec.checklist.filter((c) => c.completed).length;
+              const isSelected = active?.id === rec.id;
               return (
-                <Card
+                <button
                   key={rec.id}
+                  type="button"
                   onClick={() => selectRecord(rec)}
-                  className={`cursor-pointer p-4 transition-colors hover:border-[#6D9C82] ${
-                    active?.id === rec.id
-                      ? "border-[#173B32] ring-1 ring-[#173B32]/20"
-                      : ""
-                  }`}
+                  className={cn(
+                    "w-full rounded-card p-4 text-left transition-all duration-150",
+                    isSelected
+                      ? "nm-inset ring-1 ring-forest/35"
+                      : "nm-raised-sm hover:bg-hover-surface"
+                  )}
                 >
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
-                      <p className="truncate text-sm font-semibold text-[#172923]">
+                      <p className="truncate text-sm font-semibold text-ink-900">
                         {rec.candidate_name}
                       </p>
-                      <p className="truncate text-xs text-[#63716A]">
+                      <p className="truncate text-xs text-ink-500">
                         {rec.job_title}
                       </p>
-                      <p className="mt-1 text-[11px] text-[#89948D]">
+                      <p className="mt-1.5 text-[11px] font-medium text-ink-500">
                         Checklist: {done}/{rec.checklist.length} · Joining:{" "}
                         {rec.joining_date ?? "TBD"}
                       </p>
@@ -257,7 +265,7 @@ export default function OnboardingPage() {
                       {formatLabel(rec.status)}
                     </Badge>
                   </div>
-                </Card>
+                </button>
               );
             })
           )}
@@ -271,13 +279,13 @@ export default function OnboardingPage() {
               description="Review the joining checklist and offer summary draft for a selected hire."
             />
           ) : (
-            <Card className="space-y-5 p-6">
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E1E6DF] pb-4">
+            <Card variant="elevated" className="space-y-5 p-6">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-4">
                 <div>
-                  <h2 className="text-base font-semibold text-[#172923]">
+                  <h2 className="text-base font-semibold text-ink-900">
                     {active.candidate_name} — {active.job_title}
                   </h2>
-                  <p className="text-xs text-[#63716A]">
+                  <p className="text-xs text-ink-500">
                     Internal onboarding workflow (human-managed; no auto-sent
                     offers).
                   </p>
@@ -287,22 +295,26 @@ export default function OnboardingPage() {
                 </Badge>
               </div>
 
-              <div className="space-y-2">
-                <h3 className="text-xs font-semibold uppercase tracking-wide text-[#63716A]">
+              <div className="space-y-2.5">
+                <h3 className="text-xs font-bold uppercase tracking-wider text-ink-500">
                   Joining Checklist
                 </h3>
                 {active.checklist.map((item) => (
                   <label
                     key={item.id}
-                    className="flex cursor-pointer items-center gap-2.5 rounded-lg border border-[#E1E6DF] bg-[#F5F1E8]/55 px-3 py-2.5 text-sm text-[#172923]"
+                    className="nm-inset flex cursor-pointer items-center gap-3 rounded-input px-4 py-3 text-sm text-ink-900"
                   >
                     <input
                       type="checkbox"
                       checked={item.completed}
                       onChange={() => void handleToggleChecklist(item)}
-                      className="h-4 w-4 rounded border-[#CED5CC] accent-[#173B32]"
+                      className="h-4 w-4 rounded border-border accent-forest"
                     />
-                    <span className={item.completed ? "line-through text-[#63716A]" : ""}>
+                    <span
+                      className={
+                        item.completed ? "text-ink-500 line-through" : ""
+                      }
+                    >
                       {item.label}
                     </span>
                   </label>

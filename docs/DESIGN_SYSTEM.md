@@ -1,77 +1,87 @@
-# Design System — SmartHire
+# Design System — SmartHire (Soft Forest Neumorphism)
 
 > **Official Brand Name:** **SmartHire** (do NOT append "AI" to the brand name; AI is a product capability)
 > **Official Tagline:** *Hire Smarter. Grow Faster.*
-> **Visual Direction:** Premium Minimal — Dark Forest Green + Deep Evergreen + Warm Ivory
+> **Visual Direction:** **Premium Soft UI + Neumorphism + Modern Enterprise SaaS** (Light & Dark Themes)
+> **Source Tokens:** [`frontend/styles/design-tokens.css`](../frontend/styles/design-tokens.css) · [`frontend/tailwind.config.ts`](../frontend/tailwind.config.ts)
 > **Maintained By:** [`./agents/UI_UX_AGENT.md`](./agents/UI_UX_AGENT.md)
 
 ---
 
-## 1. Brand Identity & Logo System (`frontend/public/brand/`)
+## 1. Brand Identity & Logo System
 
-- **Primary Concept:** Architectural geometric **SH monogram** combining **S** (Smart, strategy) and **H** (Hiring, human talent), accented sparingly with **Antique Brass (`#B79A62`)** symbolizing achievement, quality, and upward progress.
-- **No clichés:** Never use AI sparkles, robot heads, brains, stock icons, gradients, or heavy shadows inside the logo.
-- **Official Horizontal Raster Lockup (`frontend/public/logo/smarthire-primary.png`):**
-  - Source: `SmartHire-logo/smarthire-primary.png` (`2207 × 758`, transparent ARGB PNG, aspect ratio `2.912:1`).
-  - Use on primary light/Warm Ivory/White surfaces via `<BrandLogo variant="lockup" />` with `object-contain` (never distort, crop, or shrink into small sidebars/favicons).
-  - On dark Deep Evergreen footer, display inside a crisp Warm Ivory plate (`bg-[#F5F1E8] rounded-xl px-3.5 py-2`) so dark wordmark contrast stays sharp.
-  - Note from `SmartHire-logo/README.md`: for future production crispness at every scale, trace/recreate the approved raster mark as editable vector SVG paths.
-- **Compact Vector Assets (`frontend/public/brand/`):**
-  - `smarthire-logo.svg` — Primary horizontal logo (SH mark + `SmartHire` + tagline)
-  - `smarthire-logo-light.svg` — Forest Green mark & wordmark on Warm Ivory / light backgrounds
-  - `smarthire-logo-dark.svg` — Warm Ivory mark & wordmark on Deep Evergreen / dark backgrounds
-  - `smarthire-logo-mono.svg` — Monochrome single-color logo for print & documents
-  - `smarthire-symbol.svg` — Standalone SH symbol
-  - `smarthire-icon.svg` — App icon (SH centered inside Deep Evergreen rounded square)
-  - `smarthire-favicon.svg` — Simplified SH mark legible at 16px / 32px
-- **React Component:** `frontend/components/ui/brand-logo.tsx` (`variant="light" | "dark"`, `size="sm" | "md" | "lg"`, optional `subtitle` or `showTagline`).
+- **Official Horizontal Raster Lockup (`frontend/public/logo/smarthire-primary.png`):** Displayed inside `.logo-plate` (`#F5F1E8`) on dark/navbar/auth surfaces to preserve crisp contrast in both themes.
+- **Compact Vector Assets (`frontend/public/brand/`):** Geometric architectural **SH monogram** with restrained Antique Brass accent (`#B79A62`) used in the compact Deep Evergreen sidebar and favicon.
+- **React Component:** `frontend/components/ui/brand-logo.tsx`.
 
-## 2. Official Color Palette
+## 2. Soft Forest Color Palette (Light & Dark Themes)
 
-### Core Brand Tokens
+### Light Theme (Default)
 
 | Token | Hex | Usage |
 |---|---|---|
-| Forest Green (`forest`) | `#173B32` | Primary buttons, active navigation, brand actions |
-| Deep Evergreen (`evergreen`) | `#102B25` | Sidebar, hero backdrop, footer, high-contrast surfaces |
-| Warm Ivory (`ivory`) | `#F5F1E8` | Main site canvas, workspace background, light bands |
-| Sage Green (`sage`) | `#A8B8A7` | Secondary accents, muted UI surfaces, supporting charts |
-| Antique Brass (`brass`) | `#B79A62` | Sparing logo accents, selected highlights (never dominant) |
+| Forest Green (`forest`) | `#173B32` | Primary brand actions, active indicators |
+| Deep Evergreen (`evergreen`) | `#102B25` | Sidebar anchor, marketing footer, CTA card |
+| Warm Ivory (`ivory`) | `#F5F1E8` | Inverse brand text, warm accent plate |
+| Soft Forest Background (`soft-forest`) | `#EAEFE8` | Main application canvas & header |
+| Light Sage (`light-sage`) | `#DCE5DA` | Secondary Soft UI surfaces |
+| Sage Green (`sage`) | `#A8B8A7` | Secondary accent & dark-mode highlights |
+| Antique Brass (`brass`) | `#B79A62` | Restrained premium accent (AI cards, step numbers) |
+| Primary Text | `#172923` | Headings & primary copy |
+| Secondary Text | `#52635A` | Body copy & metadata |
+| Muted Text | `#68776E` | Helper text & placeholders |
+| Border | `#D5DED4` | Hairline separators |
+| Hover Surface | `#E3EAE1` | Hover background |
+| Focus Ring | `#477E63` | Keyboard focus indicator |
 
-### Extended Interface Tokens
+### Dark Theme (`.dark` class persisted in `localStorage` as `smarthire_theme`)
 
 | Token | Hex | Usage |
 |---|---|---|
-| Primary text | `#172923` | Headings, active labels, high-contrast copy |
-| Secondary text | `#63716A` | Body copy, supporting metadata |
-| Muted text | `#89948D` | Captions, placeholders, subtle icons |
-| White surface | `#FFFFFF` | Cards, tables, forms, modals, top bar |
-| Soft green surface | `#EAF0E9` | Highlighted panels, active tints, solution cards |
-| Border | `#E1E6DF` | Hairline borders, row dividers |
-| Hover surface | `#EDF2EC` | Hover states on inputs, buttons, table rows |
-| Focus ring | `#6D9C82` | Keyboard focus ring |
+| Main Background | `#14251F` | Primary dark canvas |
+| Secondary Background | `#192E26` | Alternate section band |
+| Card Surface | `#20372E` | Standard raised card surface |
+| Raised Surface | `#243C33` | Popovers, highlighted cards |
+| Primary Text | `#EDF3EC` | Headings & body |
+| Secondary Text | `#B4C4B8` | Supporting copy |
+| Muted Text | `#879A8C` | Helper copy |
+| Border | `#31483C` | Hairline separators |
+| Brand Action | `#6D9C82` | Primary buttons & focus rings |
 
-### Semantic Status Tokens *(never communicate status by color alone — always pair with text label or icon)*
+### Semantic Status Tokens *(always paired with text labels or icons)*
 
-| Meaning | Hex | Paired Pill Background / Text |
-|---|---|---|
-| Success | `#27835D` | `#EAF3EE` / `#1F6A4B` |
-| Warning | `#C58A36` | `#FBF4E7` / `#9A6A22` |
-| Error | `#C75A55` | `#FAECEB` / `#A24440` |
-| Information | `#4779A8` | `#EAF0F6` / `#355E84` |
+- Success: `#27835D` · Warning: `#A96D20` · Error: `#B74747` · Info: `#376D9B`
 
-## 3. Typography
+## 3. Dual-Direction Shadow System (Top-Left Light Source)
 
-- **Font Stack (offline-safe, zero build-time fetch):** `Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif`
-- **Scale:** Hero `text-4xl sm:text-5xl lg:text-[58px]` (`tracking-[-0.03em]`), Section `text-2xl sm:text-3xl`, Card `text-sm`–`text-base`, Body `text-sm` / `text-[15px] leading-relaxed`, KPIs `text-3xl font-semibold tabular-nums`.
+Centralized in `frontend/styles/design-tokens.css` and mapped as Tailwind `shadow-raised-sm`, `shadow-raised`, `shadow-raised-lg`, `shadow-inset`, `shadow-soft`, `shadow-pressed`, `shadow-popover`:
 
-## 4. Layout & Shell Architecture
+- `.nm-raised` — Standard cards & widgets (`20px` radius)
+- `.nm-raised-lg` — Elevated hero preview, auth cards, detail panels (`24px` radius)
+- `.nm-raised-sm` — Secondary buttons, icon buttons, Kanban cards, list items
+- `.nm-inset` — Recessed inputs, selects, textareas, Kanban columns, segmented tab tracks, icon wells, progress tracks
+- `.nm-pressed:active` — Tactile pressed state
+- `.nm-brand-btn` — Forest Green (light) / Sage Green (dark) primary CTA button
 
-- **Public Flagship (`/`):** Deep Evergreen (`#102B25`) hero + Warm Ivory (`#F5F1E8`) editorial canvas + crisp White (`#FFFFFF`) cards + Soft Green (`#EAF0E9`) emphasis + Deep Evergreen footer.
-- **Authenticated Workspace (`/dashboard/*`):** Deep Evergreen (`#102B25`) fixed sidebar (Forest Green `#173B32` active state with restrained brass ring/icon accent), crisp White topbar, Warm Ivory (`#F5F1E8`) workspace background.
+## 4. Typography & Geometry
 
-## 5. Motion & Accessibility
+- **Font Family:** **Plus Jakarta Sans** (loaded non-blocking via Google Fonts `<link>` in `layout.tsx`, falling back gracefully to `Inter, system-ui, ...` for offline builds per `ADR-009`).
+- **Radii:** Buttons `12px` (`rounded-btn`), Inputs `14px` (`rounded-input`), Cards `20px` (`rounded-card`), Panels & Modals `24px` (`rounded-panel`), Avatars `50%`.
+- **Spacing:** 8-point system (`4px` base unit).
+
+## 5. Key Shared Components & Patterns
+
+- `frontend/components/background/soft-forest-background.tsx` — `SoftForestBackground` (`landing` | `auth` | `dashboard`), `AmbientGlow`, `FloatingSurface`, `InsetSurface`, `SoftArcAccent` (all strictly `aria-hidden` and `pointer-events-none`).
+- `frontend/components/motion/motion-primitives.tsx` — `MotionRoot`, `FadeIn`, `HeadingReveal`, `ScrollReveal` / `RevealSection`, `StaggerContainer` / `StaggerGroup`, `StaggerItem`, `MotionCard`.
+- `frontend/components/theme/theme-provider.tsx` — SSR-safe `ThemeProvider`, `useTheme()`, `ThemeToggle` (anti-flash inline script in `layout.tsx`).
+- `frontend/components/ui/primitives.tsx` — `Button` (`primary|secondary|tertiary|ghost|icon|danger`), `Input`, `Select`, `Textarea`, `Card` (`default|elevated|inset|interactive|kpi|ai`), `Badge`, `EmptyState`, `Alert`, `Field`, `Skeleton`, `PageLoader`, `Dialog`, `DataTableContainer`.
+- `frontend/components/ui/command-palette.tsx` — Keyboard-accessible **`Ctrl/Cmd + K`** quick navigation & theme toggle.
+- `frontend/components/layout/app-shell.tsx` — Deep Evergreen collapsible sidebar, Soft Forest top bar with breadcrumbs, `⌘K` search pill, `ThemeToggle`, Quick Action menu, audit Notifications popover, Profile menu, mobile drawer, restrained ambient workspace lighting (no floating shapes behind tables/Kanban).
+- **Layout Patterns:** Bento Dashboard (`/dashboard`), Master-Detail Split (`/dashboard/candidates`), Recessed-Column Kanban (`/dashboard/applications`), Split-Screen Workspaces (`/dashboard/resumes`, `/dashboard/onboarding`, `/dashboard/assistant` JD studio).
+
+## 6. Motion & Accessibility
 
 - `framer-motion` wrapped globally in `<MotionConfig reducedMotion="user">`.
-- GPU-friendly `transform` / `opacity` transitions only; `viewport={{ once: true, amount: "some" }}`.
-- Always pair semantic colors with explicit text/icons; maintain clear focus rings (`#6D9C82`) and semantic HTML landmarks.
+- Slow GPU-only ambient CSS keyframes (`ambient-float-a`: 24s, `ambient-float-b`: 28s, `ambient-drift`: 34s) using `transform` & `opacity` only.
+- Explicit `@media (prefers-reduced-motion: reduce)` rule in `design-tokens.css` disables ambient floating/drift animations and hover lift transforms.
+- Visible `focus-visible` ring (`#6D9C82`); semantic badges always include text.

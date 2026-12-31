@@ -12,7 +12,11 @@ interface AuthConfigResponse {
   google_setup_doc: string;
 }
 
-export function GoogleAuthButton({ label = "Continue with Google" }: { label?: string }) {
+export function GoogleAuthButton({
+  label = "Continue with Google",
+}: {
+  label?: string;
+}) {
   const [enabled, setEnabled] = useState<boolean | null>(null);
 
   useEffect(() => {
@@ -30,7 +34,7 @@ export function GoogleAuthButton({ label = "Continue with Google" }: { label?: s
       <button
         type="button"
         onClick={handleClick}
-        className="flex h-10 w-full items-center justify-center gap-2.5 rounded-lg border border-ink-300 bg-white px-4 text-sm font-medium text-ink-800 shadow-sm transition-colors hover:bg-ink-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/30"
+        className="nm-raised-sm nm-pressed flex h-11 w-full items-center justify-center gap-2.5 rounded-btn px-4 text-sm font-semibold text-ink-900 transition-all duration-150 hover:bg-hover-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
       >
         <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
           <path
@@ -55,9 +59,12 @@ export function GoogleAuthButton({ label = "Continue with Google" }: { label?: s
       {enabled === false && (
         <p className="text-center text-[11px] text-ink-500">
           Google OAuth needs <code className="font-mono">GOOGLE_CLIENT_ID</code>{" "}
-          &amp; <code className="font-mono">GOOGLE_CLIENT_SECRET</code> in backend{" "}
-          <code className="font-mono">.env</code> (see{" "}
-          <span className="font-medium text-ink-700">docs/GOOGLE_OAUTH_SETUP.md</span>).
+          &amp; <code className="font-mono">GOOGLE_CLIENT_SECRET</code> in
+          backend <code className="font-mono">.env</code> (see{" "}
+          <span className="font-semibold text-ink-700">
+            docs/GOOGLE_OAUTH_SETUP.md
+          </span>
+          ).
         </p>
       )}
     </div>

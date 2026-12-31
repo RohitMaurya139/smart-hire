@@ -4,6 +4,21 @@
 
 ---
 
+## 0. Live Production Environment (Deployed 2026-12-27)
+
+| Layer | Live Endpoint / Location | Notes |
+|---|---|---|
+| **Frontend (Vercel Hobby)** | https://smart-hire-drab-tau.vercel.app | Next.js 15.5.31 (`Root Directory = frontend`, `NEXT_PUBLIC_API_BASE_URL=https://smarthire-rohit.duckdns.org/api/v1`) |
+| **Backend API (AWS EC2 `ap-south-1b`)** | https://smarthire-rohit.duckdns.org | `t3.micro` Ubuntu 26.04.1 LTS, `20 GiB gp3`, `2 GB` swap, Docker Compose + Caddy Let's Encrypt HTTPS |
+| **Health Check** | https://smarthire-rohit.duckdns.org/health | Verified `status: ok`, `environment: production`, `database_dialect: postgresql` |
+| **Database (PostgreSQL 16)** | Private Docker network (`smarthire_pgdata`) | Not exposed publicly; Alembic migrated automatically on startup (`d1e2f3a4b5c6`) |
+| **Uploaded Resumes** | Persistent Docker volume (`smarthire_uploads`) | Mounted at `/app/backend/storage` |
+| **Google OAuth Callback** | `https://smarthire-rohit.duckdns.org/api/v1/auth/google/callback` | Configure in Google Cloud Console alongside origin `https://smart-hire-drab-tau.vercel.app` |
+| **DNS (Free)** | DuckDNS (`smarthire-rohit.duckdns.org`) | Points to EC2 Public IPv4 (`13.204.85.168`); update in DuckDNS if instance is stopped/restarted |
+| **Cost Guard** | AWS Budgets (`My Zero-Spend Budget`, `$1.00`) | Active in `ap-south-1` |
+
+---
+
 ## 1. Local Docker Deployment
 
 PostgreSQL 16 only (recommended for local dev; use `POSTGRES_PORT=5439` on Windows if `5432` is busy):

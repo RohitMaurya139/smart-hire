@@ -13,6 +13,7 @@ import {
   Textarea,
 } from "@/components/ui/primitives";
 import { ApiError, apiRequest } from "@/lib/api";
+import { cn } from "@/lib/utils";
 
 interface AgentStep {
   node: string;
@@ -86,7 +87,9 @@ export default function AssistantPage() {
         },
       ]);
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : "Assistant request failed.");
+      setError(
+        err instanceof ApiError ? err.message : "Assistant request failed."
+      );
     } finally {
       setBusy(false);
     }
@@ -119,32 +122,41 @@ export default function AssistantPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-[#172923]">
+          <p className="text-xs font-bold uppercase tracking-[0.14em] text-forest dark:text-sage">
+            Contextual Intelligence
+          </p>
+          <h1 className="mt-1 text-2xl font-bold tracking-tight text-ink-900 sm:text-3xl">
             AI Assistant &amp; JD Studio
           </h1>
-          <p className="mt-0.5 text-sm text-[#63716A]">
+          <p className="mt-1 text-sm text-ink-600">
             Permission-checked, read-only workspace tools first — write actions
             always require explicit human confirmation.
           </p>
         </div>
-        <div className="inline-flex rounded-lg border border-[#E1E6DF] bg-white p-0.5">
+        <div className="nm-inset inline-flex rounded-input p-1">
           <button
             type="button"
             onClick={() => setTab("chat")}
-            className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium ${
-              tab === "chat" ? "bg-[#173B32] text-[#F5F1E8]" : "text-[#63716A]"
-            }`}
+            className={cn(
+              "inline-flex items-center gap-1.5 rounded-btn px-3.5 py-2 text-xs font-semibold transition-all",
+              tab === "chat"
+                ? "nm-brand-btn"
+                : "text-ink-600 hover:text-ink-900"
+            )}
           >
             <Sparkles className="h-3.5 w-3.5" /> Recruiter Assistant
           </button>
           <button
             type="button"
             onClick={() => setTab("jd")}
-            className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium ${
-              tab === "jd" ? "bg-[#173B32] text-[#F5F1E8]" : "text-[#63716A]"
-            }`}
+            className={cn(
+              "inline-flex items-center gap-1.5 rounded-btn px-3.5 py-2 text-xs font-semibold transition-all",
+              tab === "jd"
+                ? "nm-brand-btn"
+                : "text-ink-600 hover:text-ink-900"
+            )}
           >
             <FileEdit className="h-3.5 w-3.5" /> JD Draft Studio
           </button>
@@ -154,8 +166,8 @@ export default function AssistantPage() {
       {error && <Alert tone="error" message={error} />}
 
       {tab === "chat" ? (
-        <Card className="flex min-h-[420px] flex-col p-6">
-          <div className="mb-4 flex flex-wrap gap-2">
+        <Card variant="elevated" className="flex min-h-[460px] flex-col p-6">
+          <div className="mb-5 flex flex-wrap gap-2">
             {[
               "Prepare interview questions and invite drafts for top 2 Python applicants",
               "Find candidates matching React or FastAPI",
@@ -166,16 +178,16 @@ export default function AssistantPage() {
                 key={chip}
                 type="button"
                 onClick={() => void sendPrompt(chip)}
-                className="rounded-full border border-[#E1E6DF] bg-[#EAF0E9]/60 px-3 py-1 text-xs font-medium text-[#173B32] hover:bg-[#EAF0E9]"
+                className="nm-raised-sm nm-pressed rounded-full px-3.5 py-1.5 text-xs font-medium text-forest transition-all hover:bg-hover-surface dark:text-sage"
               >
                 {chip}
               </button>
             ))}
           </div>
 
-          <div className="flex-1 space-y-3 overflow-y-auto pb-4">
+          <div className="nm-inset flex-1 space-y-4 overflow-y-auto rounded-card p-5">
             {turns.length === 0 ? (
-              <p className="py-12 text-center text-sm text-[#63716A]">
+              <p className="py-16 text-center text-sm text-ink-500">
                 Ask about your organization&apos;s jobs, candidates, pipeline
                 stages, or interviews. Never runs raw SQL.
               </p>
@@ -183,29 +195,33 @@ export default function AssistantPage() {
               turns.map((turn, idx) => (
                 <div
                   key={idx}
-                  className={`rounded-xl p-4 text-sm ${
+                  className={cn(
+                    "rounded-card p-4 text-sm",
                     turn.role === "user"
-                      ? "ml-auto max-w-xl bg-[#173B32] text-[#F5F1E8]"
-                      : "max-w-2xl border border-[#E1E6DF] bg-[#F5F1E8]/70 text-[#172923]"
-                  }`}
+                      ? "ml-auto max-w-xl bg-forest text-ivory shadow-raised-sm dark:bg-brand-600 dark:text-evergreen"
+                      : "nm-raised-sm max-w-2xl border-l-[3px] border-l-brass text-ink-900"
+                  )}
                 >
-                  <p className="whitespace-pre-wrap">{turn.text}</p>
+                  <p className="whitespace-pre-wrap leading-relaxed">
+                    {turn.text}
+                  </p>
                   {turn.role === "assistant" && (
-                    <div className="mt-2.5 flex flex-wrap items-center gap-1.5 text-[10px]">
+                    <div className="mt-3 flex flex-wrap items-center gap-1.5 text-[10px]">
                       {turn.requiresConfirmation && (
                         <Badge tone="amber" className="gap-1">
-                          <ShieldAlert className="h-3 w-3" /> Human confirmation required
+                          <ShieldAlert className="h-3 w-3" /> Human confirmation
+                          required
                         </Badge>
                       )}
                       {turn.provider && (
-                        <Badge tone="neutral">
+                        <Badge tone="purple">
                           {turn.provider} · {turn.model}
                         </Badge>
                       )}
                       {turn.tools?.map((t) => (
                         <span
                           key={t}
-                          className="rounded bg-white px-1.5 py-0.5 font-mono text-[#63716A] ring-1 ring-[#E1E6DF]"
+                          className="rounded-md border border-border bg-soft-surface px-2 py-0.5 font-mono text-ink-600"
                         >
                           {t}
                         </span>
@@ -215,17 +231,20 @@ export default function AssistantPage() {
                   {turn.role === "assistant" &&
                     turn.agentSteps &&
                     turn.agentSteps.length > 0 && (
-                      <div className="mt-2.5 rounded-lg border border-[#E1E6DF] bg-white/80 p-2.5 text-[11px]">
-                        <p className="mb-1 font-semibold uppercase tracking-wide text-[#63716A]">
-                          LangGraph Execution Trace ({turn.agentSteps.length} steps)
+                      <div className="nm-inset mt-3 rounded-input p-3 text-[11px]">
+                        <p className="mb-1.5 font-bold uppercase tracking-wide text-ink-500">
+                          LangGraph Execution Trace ({turn.agentSteps.length}{" "}
+                          steps)
                         </p>
-                        <ol className="space-y-0.5 text-[#172923]">
+                        <ol className="space-y-1 text-ink-800">
                           {turn.agentSteps.map((st, sIdx) => (
                             <li key={`${st.node}-${sIdx}`}>
-                              <span className="font-mono font-semibold text-[#173B32]">
+                              <span className="font-mono font-semibold text-forest dark:text-sage">
                                 {sIdx + 1}. {st.node}
                               </span>{" "}
-                              <span className="text-[#63716A]">— {st.summary}</span>
+                              <span className="text-ink-600">
+                                — {st.summary}
+                              </span>
                             </li>
                           ))}
                         </ol>
@@ -241,7 +260,7 @@ export default function AssistantPage() {
               e.preventDefault();
               void sendPrompt(input);
             }}
-            className="flex gap-2 border-t border-[#E1E6DF] pt-4"
+            className="mt-4 flex gap-3"
           >
             <Input
               placeholder="Ask about your workspace pipeline or active openings..."
@@ -256,7 +275,7 @@ export default function AssistantPage() {
       ) : (
         <div className="grid gap-6 lg:grid-cols-2">
           <Card className="p-6">
-            <h2 className="mb-4 text-sm font-semibold text-[#172923]">
+            <h2 className="mb-4 text-base font-semibold text-ink-900">
               Draft Inclusive Job Description
             </h2>
             <form onSubmit={(e) => void handleDraftJD(e)} className="space-y-4">
@@ -289,37 +308,45 @@ export default function AssistantPage() {
             </form>
           </Card>
 
-          <Card className="space-y-4 p-6">
-            <div className="flex items-center justify-between">
-              <h2 className="text-sm font-semibold text-[#172923]">
+          <Card variant="ai" className="space-y-4 p-6">
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="text-base font-semibold text-ink-900">
                 Draft Preview (Never Auto-Published)
               </h2>
               {jdResult && (
-                <Badge tone="neutral">
+                <Badge tone="purple">
                   {jdResult.provider} · {jdResult.model}
                 </Badge>
               )}
             </div>
             {!jdResult ? (
-              <p className="py-12 text-center text-sm text-[#63716A]">
+              <div className="nm-inset rounded-card p-10 text-center text-sm text-ink-500">
                 Enter a role title to draft structured requirements and an
                 inclusive-language review.
-              </p>
+              </div>
             ) : (
-              <div className="space-y-3 text-xs">
+              <div className="space-y-4 text-xs">
                 <div>
-                  <p className="font-semibold text-[#172923]">Description</p>
-                  <p className="mt-1 text-[#63716A]">{jdResult.description}</p>
+                  <p className="font-bold uppercase tracking-wide text-ink-500">
+                    Description
+                  </p>
+                  <p className="mt-1.5 leading-relaxed text-ink-800">
+                    {jdResult.description}
+                  </p>
                 </div>
                 <div>
-                  <p className="font-semibold text-[#172923]">Responsibilities</p>
-                  <pre className="mt-1 whitespace-pre-wrap font-sans text-[#63716A]">
+                  <p className="font-bold uppercase tracking-wide text-ink-500">
+                    Responsibilities
+                  </p>
+                  <pre className="mt-1.5 whitespace-pre-wrap font-sans leading-relaxed text-ink-800">
                     {jdResult.responsibilities}
                   </pre>
                 </div>
                 <div>
-                  <p className="font-semibold text-[#172923]">Structured Requirements</p>
-                  <div className="mt-1.5 flex flex-wrap gap-1.5">
+                  <p className="font-bold uppercase tracking-wide text-ink-500">
+                    Structured Requirements
+                  </p>
+                  <div className="mt-2 flex flex-wrap gap-1.5">
                     {jdResult.requirements.map((r) => (
                       <Badge
                         key={r.label}
@@ -330,9 +357,9 @@ export default function AssistantPage() {
                     ))}
                   </div>
                 </div>
-                <div className="rounded-lg border border-[#ECD9B4] bg-[#FBF4E7] p-3 text-[#9A6A22]">
+                <div className="rounded-input border border-[#ECD9B4] bg-[#FBF4E7] p-3.5 text-[#9A6A22] dark:border-[#A96D20]/40 dark:bg-[#A96D20]/15 dark:text-[#F4CA81]">
                   <p className="font-semibold">Inclusive-Language Check</p>
-                  <ul className="mt-1 list-disc space-y-0.5 pl-4">
+                  <ul className="mt-1.5 list-disc space-y-0.5 pl-4">
                     {jdResult.inclusive_language_notes.map((n) => (
                       <li key={n}>{n}</li>
                     ))}

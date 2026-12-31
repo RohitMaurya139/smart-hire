@@ -321,10 +321,10 @@ function CommunicationsWorkspace() {
     <div className="space-y-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-[#172923]">
+          <h1 className="text-2xl font-bold tracking-tight text-ink-900 sm:text-3xl">
             Candidate Communications
           </h1>
-          <p className="mt-0.5 text-sm text-[#63716A]">
+          <p className="mt-0.5 text-sm text-ink-600">
             Draft confirmations, interview invites, reminders, and updates.
             Human approval is mandatory before copying or sending.
           </p>
@@ -363,7 +363,7 @@ function CommunicationsWorkspace() {
       {feedback && <Alert tone="success" message={feedback} />}
 
       <Card className="p-6">
-        <h2 className="mb-4 flex items-center gap-2 text-sm font-semibold text-[#172923]">
+        <h2 className="mb-4 flex items-center gap-2 text-sm font-semibold text-ink-900">
           <Sparkles className="h-4 w-4 text-[#B79A62]" />
           Generate Editable Communication Draft
         </h2>
@@ -439,21 +439,21 @@ function CommunicationsWorkspace() {
                 <Card
                   key={item.id}
                   onClick={() => selectComm(item)}
-                  className={`cursor-pointer p-4 transition-colors hover:border-[#6D9C82] ${
+                  className={`cursor-pointer p-4 transition-colors hover:border-focus-ring ${
                     selected?.id === item.id
-                      ? "border-[#173B32] ring-1 ring-[#173B32]/20"
+                      ? "border-forest dark:border-sage ring-1 ring-forest/30"
                       : ""
                   }`}
                 >
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
-                      <p className="truncate text-sm font-semibold text-[#172923]">
+                      <p className="truncate text-sm font-semibold text-ink-900">
                         {item.candidate_name}
                       </p>
-                      <p className="truncate text-xs text-[#63716A]">
+                      <p className="truncate text-xs text-ink-600">
                         {formatLabel(item.comm_type)} · {item.job_title}
                       </p>
-                      <p className="mt-1 text-[11px] text-[#89948D]">
+                      <p className="mt-1 text-[11px] text-ink-500">
                         {formatDate(item.created_at)}
                       </p>
                     </div>
@@ -475,10 +475,10 @@ function CommunicationsWorkspace() {
               />
             ) : (
               <Card className="space-y-4 p-6">
-                <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#E1E6DF] pb-4">
+                <div className="flex flex-wrap items-start justify-between gap-3 border-b border-border pb-4">
                   <div>
                     <div className="flex flex-wrap items-center gap-2">
-                      <h2 className="text-base font-semibold text-[#172923]">
+                      <h2 className="text-base font-semibold text-ink-900">
                         {selected.candidate_name}
                       </h2>
                       <Badge tone={statusBadgeTone(selected.status)}>
@@ -488,7 +488,7 @@ function CommunicationsWorkspace() {
                         {formatLabel(selected.source_origin)}
                       </Badge>
                     </div>
-                    <p className="mt-0.5 text-xs text-[#63716A]">
+                    <p className="mt-0.5 text-xs text-ink-600">
                       To: {selected.recipient_email} · {selected.job_title}
                     </p>
                   </div>
@@ -498,7 +498,7 @@ function CommunicationsWorkspace() {
                       size="sm"
                       onClick={() => void handleDelete()}
                       disabled={busy}
-                      className="text-[#C75A55] hover:bg-[#FAECEB]"
+                      className="text-semantic-error hover:bg-semantic-error/10"
                     >
                       <Trash2 className="h-3.5 w-3.5" /> Delete
                     </Button>
@@ -510,7 +510,7 @@ function CommunicationsWorkspace() {
                 )}
 
                 {selected.placeholders_to_verify.length > 0 && (
-                  <div className="rounded-lg border border-[#ECD9B4] bg-[#FBF4E7] p-3 text-xs text-[#9A6A22]">
+                  <div className="rounded-input border border-[#ECD9B4] bg-[#FBF4E7] p-3.5 text-xs text-[#9A6A22] dark:border-[#A96D20]/40 dark:bg-[#A96D20]/15 dark:text-[#F4CA81]">
                     <p className="flex items-center gap-1.5 font-semibold">
                       <AlertTriangle className="h-3.5 w-3.5" />
                       Verify before approving:
@@ -544,7 +544,7 @@ function CommunicationsWorkspace() {
                   />
                 )}
 
-                <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#E1E6DF] pt-4">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-4">
                   <div className="flex flex-wrap gap-2">
                     {!isLocked && (
                       <Button

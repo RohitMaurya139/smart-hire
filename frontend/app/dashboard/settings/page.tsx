@@ -1,8 +1,9 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { Mail, Send, ShieldCheck } from "lucide-react";
+import { Mail, Moon, Palette, Send, ShieldCheck, Sun } from "lucide-react";
 
+import { useTheme } from "@/components/theme/theme-provider";
 import {
   Alert,
   Badge,
@@ -14,6 +15,7 @@ import {
 } from "@/components/ui/primitives";
 import { useAuth } from "@/features/auth/auth-context";
 import { ApiError, apiRequest } from "@/lib/api";
+import { cn } from "@/lib/utils";
 import type { OrganizationSummary } from "@/types/api";
 
 interface TestEmailResult {
@@ -28,6 +30,7 @@ interface TestEmailResult {
 
 export default function SettingsPage() {
   const { context, refresh } = useAuth();
+  const { theme, setTheme } = useTheme();
   const isAdmin = context?.role === "owner" || context?.role === "admin";
 
   const [name, setName] = useState("");
@@ -174,21 +177,87 @@ export default function SettingsPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-semibold tracking-tight text-[#172923]">
+        <p className="text-xs font-bold uppercase tracking-[0.14em] text-forest dark:text-sage">
+          Workspace Configuration
+        </p>
+        <h1 className="mt-1 text-2xl font-bold tracking-tight text-ink-900 sm:text-3xl">
           Settings
         </h1>
-        <p className="mt-0.5 text-sm text-[#63716A]">
-          Configure workspace defaults, localization, candidate data retention,
-          and outbound email sender identity.
+        <p className="mt-1 text-sm text-ink-600">
+          Configure appearance, workspace defaults, localization, candidate data
+          retention, and outbound email sender identity.
         </p>
       </div>
 
       {error && <Alert tone="error" message={error} />}
       {feedback && <Alert tone="success" message={feedback} />}
 
+      {/* Appearance Card (Light & Dark Soft Forest Themes) */}
+      <Card className="max-w-3xl space-y-4 p-6">
+        <div className="flex items-center gap-2.5">
+          <span className="nm-inset flex h-8 w-8 items-center justify-center rounded-icon text-forest dark:text-sage">
+            <Palette className="h-4 w-4" />
+          </span>
+          <div>
+            <h2 className="text-sm font-semibold text-ink-900">Appearance</h2>
+            <p className="text-xs text-ink-500">
+              Choose your preferred Soft Forest Neumorphism theme (saved locally
+              in your browser).
+            </p>
+          </div>
+        </div>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <button
+            type="button"
+            onClick={() => setTheme("light")}
+            className={cn(
+              "flex items-center gap-3 rounded-card p-4 text-left transition-all",
+              theme === "light"
+                ? "nm-inset ring-2 ring-forest/40"
+                : "nm-raised-sm hover:bg-hover-surface"
+            )}
+          >
+            <span className="flex h-10 w-10 items-center justify-center rounded-icon bg-[#EAEFE8] text-[#173B32] shadow-sm ring-1 ring-[#D5DED4]">
+              <Sun className="h-4 w-4" />
+            </span>
+            <span>
+              <span className="block text-sm font-semibold text-ink-900">
+                Light Theme
+              </span>
+              <span className="block text-xs text-ink-500">
+                Soft Forest (#EAEFE8)
+              </span>
+            </span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setTheme("dark")}
+            className={cn(
+              "flex items-center gap-3 rounded-card p-4 text-left transition-all",
+              theme === "dark"
+                ? "nm-inset ring-2 ring-sage/50"
+                : "nm-raised-sm hover:bg-hover-surface"
+            )}
+          >
+            <span className="flex h-10 w-10 items-center justify-center rounded-icon bg-[#14251F] text-[#EDF3EC] shadow-sm ring-1 ring-[#31483C]">
+              <Moon className="h-4 w-4" />
+            </span>
+            <span>
+              <span className="block text-sm font-semibold text-ink-900">
+                Dark Theme
+              </span>
+              <span className="block text-xs text-ink-500">
+                Deep Forest (#14251F)
+              </span>
+            </span>
+          </button>
+        </div>
+      </Card>
+
       <form onSubmit={(e) => void handleSave(e)} className="max-w-3xl space-y-6">
         <Card className="space-y-4 p-6">
-          <h2 className="text-sm font-semibold text-[#172923]">
+          <h2 className="text-sm font-semibold text-ink-900">
             Workspace Profile &amp; Autopilot
           </h2>
           <Field label="Organization name" required>
@@ -236,25 +305,25 @@ export default function SettingsPage() {
               />
             </Field>
           </div>
-          <div className="rounded-xl border border-[#E1E6DF] bg-[#EAF0E9]/45 p-4">
+          <div className="nm-inset rounded-card p-4">
             <label className="flex cursor-pointer items-start gap-3">
               <input
                 type="checkbox"
                 disabled={!isAdmin}
                 checked={autopilotEnabled}
                 onChange={(e) => setAutopilotEnabled(e.target.checked)}
-                className="mt-0.5 h-4 w-4 rounded border-[#CED5CC] accent-[#173B32]"
+                className="mt-0.5 h-4 w-4 rounded border-border accent-forest"
               />
               <span className="space-y-0.5 text-sm">
-                <span className="block font-semibold text-[#172923]">
+                <span className="block font-semibold text-ink-900">
                   Event-Driven Autopilot Pipeline
                 </span>
-                <span className="block text-xs text-[#63716A]">
-                  Automatically prepare matching evidence, draft interview rounds
-                  &amp; gap-based questions, onboarding checklists, and editable
-                  email drafts on every application and stage change. Human
-                  approval is always required before sending emails or making
-                  hiring decisions.
+                <span className="block text-xs text-ink-600">
+                  Automatically prepare matching evidence, draft interview
+                  rounds &amp; gap-based questions, onboarding checklists, and
+                  editable email drafts on every application and stage change.
+                  Human approval is always required before sending emails or
+                  making hiring decisions.
                 </span>
               </span>
             </label>
@@ -263,19 +332,25 @@ export default function SettingsPage() {
 
         <Card className="space-y-4 p-6">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2">
-              <Mail className="h-4 w-4 text-[#173B32]" />
-              <h2 className="text-sm font-semibold text-[#172923]">
+            <div className="flex items-center gap-2.5">
+              <span className="nm-inset flex h-8 w-8 items-center justify-center rounded-icon text-forest dark:text-sage">
+                <Mail className="h-4 w-4" />
+              </span>
+              <h2 className="text-sm font-semibold text-ink-900">
                 Email Sender Identity &amp; Custom SMTP
               </h2>
             </div>
-            <Badge tone={customSmtpEnabled && customSmtpPasswordSet ? "green" : "neutral"}>
+            <Badge
+              tone={
+                customSmtpEnabled && customSmtpPasswordSet ? "green" : "neutral"
+              }
+            >
               {customSmtpEnabled && customSmtpPasswordSet
                 ? "Custom SMTP Ready"
                 : "Using Platform Default / Sandbox"}
             </Badge>
           </div>
-          <p className="text-xs leading-relaxed text-[#63716A]">
+          <p className="text-xs leading-relaxed text-ink-600">
             Set your company&apos;s display name and Reply-To email so candidate
             replies always land in your HR inbox. Enable optional Custom SMTP to
             send directly from your own company or Gmail address (passwords are
@@ -309,27 +384,27 @@ export default function SettingsPage() {
           </div>
 
           {!isAdmin ? (
-            <div className="rounded-xl border border-[#E1E6DF] bg-[#F5F1E8]/70 p-4 text-xs text-[#63716A]">
-              <span className="font-semibold text-[#172923]">
+            <div className="nm-inset rounded-card p-4 text-xs text-ink-600">
+              <span className="font-semibold text-ink-900">
                 Restricted to Owner &amp; Admin:{" "}
               </span>
               Only workspace Owners and Admins can view or configure Custom SMTP
               credentials (host, port, email, and password).
             </div>
           ) : (
-            <div className="rounded-xl border border-[#E1E6DF] bg-[#F5F1E8]/70 p-4">
+            <div className="nm-inset rounded-card p-4">
               <label className="flex cursor-pointer items-start gap-3">
                 <input
                   type="checkbox"
                   checked={customSmtpEnabled}
                   onChange={(e) => setCustomSmtpEnabled(e.target.checked)}
-                  className="mt-0.5 h-4 w-4 rounded border-[#CED5CC] accent-[#173B32]"
+                  className="mt-0.5 h-4 w-4 rounded border-border accent-forest"
                 />
                 <span className="space-y-0.5 text-sm">
-                  <span className="block font-semibold text-[#172923]">
+                  <span className="block font-semibold text-ink-900">
                     Send from my own SMTP account (Custom SMTP)
                   </span>
-                  <span className="block text-xs text-[#63716A]">
+                  <span className="block text-xs text-ink-600">
                     Supports Gmail / Google Workspace App Passwords, Zoho Mail,
                     Microsoft 365, or any SMTP server.
                   </span>
@@ -337,7 +412,7 @@ export default function SettingsPage() {
               </label>
 
               {customSmtpEnabled && (
-                <div className="mt-4 space-y-4 border-t border-[#E1E6DF] pt-4">
+                <div className="mt-4 space-y-4 border-t border-border pt-4">
                   <div className="grid gap-4 sm:grid-cols-3">
                     <div className="sm:col-span-2">
                       <Field label="SMTP host" required>
@@ -402,18 +477,18 @@ export default function SettingsPage() {
                     />
                   </Field>
 
-                  <div className="flex flex-wrap items-center justify-between gap-3 text-xs text-[#63716A]">
+                  <div className="flex flex-wrap items-center justify-between gap-3 text-xs text-ink-600">
                     <label className="flex items-center gap-2">
                       <input
                         type="checkbox"
                         checked={customSmtpUseTls}
                         onChange={(e) => setCustomSmtpUseTls(e.target.checked)}
-                        className="h-4 w-4 rounded border-[#CED5CC] accent-[#173B32]"
+                        className="h-4 w-4 rounded border-border accent-forest"
                       />
                       Use STARTTLS encryption (recommended for port 587)
                     </label>
                     {customSmtpPasswordSet && (
-                      <label className="flex items-center gap-2 text-[#A24440]">
+                      <label className="flex items-center gap-2 font-medium text-semantic-error">
                         <input
                           type="checkbox"
                           checked={clearSavedPassword}
@@ -421,15 +496,15 @@ export default function SettingsPage() {
                             setClearSavedPassword(e.target.checked);
                             if (e.target.checked) setCustomSmtpPassword("");
                           }}
-                          className="h-4 w-4 rounded border-[#E6B8B6] accent-[#C75A55]"
+                          className="h-4 w-4 rounded border-border accent-semantic-error"
                         />
                         Clear saved password
                       </label>
                     )}
                   </div>
 
-                  <div className="flex items-center gap-2 text-[11px] text-[#173B32]">
-                    <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-[#27835D]" />
+                  <div className="flex items-center gap-2 text-[11px] font-medium text-forest dark:text-sage">
+                    <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-semantic-success" />
                     Passwords are encrypted with Fernet before storing in the
                     database and are never returned to the frontend or logged.
                   </div>
@@ -445,7 +520,7 @@ export default function SettingsPage() {
               </Button>
             </div>
           ) : (
-            <p className="text-xs text-[#63716A]">
+            <p className="text-xs text-ink-500">
               Only workspace Owners and Admins can modify organization settings.
             </p>
           )}
@@ -454,10 +529,10 @@ export default function SettingsPage() {
 
       {isAdmin && (
         <Card className="max-w-3xl space-y-3 p-6">
-          <h2 className="text-sm font-semibold text-[#172923]">
+          <h2 className="text-sm font-semibold text-ink-900">
             Verify Outbound Email (Send Test Email)
           </h2>
-          <p className="text-xs text-[#63716A]">
+          <p className="text-xs text-ink-600">
             Save your changes above first, then send a quick test email to
             confirm your Sender Name, Reply-To, and SMTP settings work end-to-end.
           </p>

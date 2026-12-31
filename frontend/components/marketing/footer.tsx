@@ -4,11 +4,11 @@ import { BrandLogo } from "@/components/ui/brand-logo";
 
 export function MarketingFooter() {
   return (
-    <footer className="border-t border-white/10 bg-[#102B25] text-[#F5F1E8]">
+    <footer className="border-t border-white/[0.08] bg-[#102B25] text-[#F5F1E8]">
       <div className="mx-auto max-w-6xl px-4 py-14 sm:px-6">
         <div className="grid gap-10 md:grid-cols-4">
-          <div className="space-y-3 md:col-span-2">
-            <div className="inline-flex rounded-xl bg-[#F5F1E8] px-3.5 py-2 shadow-sm">
+          <div className="space-y-3.5 md:col-span-2">
+            <div className="logo-plate inline-flex rounded-input px-3.5 py-2 shadow-sm">
               <BrandLogo variant="lockup" size="sm" />
             </div>
             <p className="max-w-sm text-sm leading-relaxed text-[#A8B8A7]">
@@ -22,22 +22,22 @@ export function MarketingFooter() {
             <p className="font-semibold text-[#F5F1E8]">Product</p>
             <ul className="space-y-2 text-[#A8B8A7]">
               <li>
-                <Link href="/#features" className="hover:text-[#F5F1E8]">
+                <Link href="/#features" className="transition-colors hover:text-[#F5F1E8]">
                   Features
                 </Link>
               </li>
               <li>
-                <Link href="/#how-it-works" className="hover:text-[#F5F1E8]">
+                <Link href="/#how-it-works" className="transition-colors hover:text-[#F5F1E8]">
                   How It Works
                 </Link>
               </li>
               <li>
-                <Link href="/#security" className="hover:text-[#F5F1E8]">
+                <Link href="/#security" className="transition-colors hover:text-[#F5F1E8]">
                   About &amp; Responsible AI
                 </Link>
               </li>
               <li>
-                <Link href="/jobs" className="hover:text-[#F5F1E8]">
+                <Link href="/jobs" className="transition-colors hover:text-[#F5F1E8]">
                   Public Job Board
                 </Link>
               </li>
@@ -48,22 +48,22 @@ export function MarketingFooter() {
             <p className="font-semibold text-[#F5F1E8]">Legal &amp; Access</p>
             <ul className="space-y-2 text-[#A8B8A7]">
               <li>
-                <Link href="/privacy" className="hover:text-[#F5F1E8]">
+                <Link href="/privacy" className="transition-colors hover:text-[#F5F1E8]">
                   Privacy Policy
                 </Link>
               </li>
               <li>
-                <Link href="/terms" className="hover:text-[#F5F1E8]">
+                <Link href="/terms" className="transition-colors hover:text-[#F5F1E8]">
                   Terms &amp; Conditions
                 </Link>
               </li>
               <li>
-                <Link href="/login" className="hover:text-[#F5F1E8]">
-                  Sign In
+                <Link href="/login" className="transition-colors hover:text-[#F5F1E8]">
+                  Login
                 </Link>
               </li>
               <li>
-                <Link href="/register" className="hover:text-[#F5F1E8]">
+                <Link href="/register" className="transition-colors hover:text-[#F5F1E8]">
                   Create Workspace
                 </Link>
               </li>
@@ -83,7 +83,7 @@ export function MarketingFooter() {
                 href="https://rm-portfolio-zeta.vercel.app/"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="font-medium text-[#F5F1E8] underline decoration-[#B79A62]/70 underline-offset-4 transition-colors hover:text-[#B79A62]"
+                className="font-semibold text-[#F5F1E8] underline decoration-[#B79A62]/70 underline-offset-4 transition-colors hover:text-[#B79A62]"
               >
                 Rohit Maurya
               </a>

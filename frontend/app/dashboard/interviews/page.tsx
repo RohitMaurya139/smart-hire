@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
@@ -265,10 +265,10 @@ export default function InterviewsPage() {
     <div className="space-y-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-[#172923]">
+          <h1 className="text-2xl font-bold tracking-tight text-ink-900 sm:text-3xl">
             Interviews &amp; AI Prep
           </h1>
-          <p className="mt-0.5 text-sm text-[#63716A]">
+          <p className="mt-0.5 text-sm text-ink-600">
             Timezone-safe scheduling, editable AI question drafts, and
             independent human rubric feedback.
           </p>
@@ -291,7 +291,7 @@ export default function InterviewsPage() {
 
       {showCreate && (
         <Card className="p-6">
-          <h2 className="mb-4 text-sm font-semibold text-[#172923]">
+          <h2 className="mb-4 text-sm font-semibold text-ink-900">
             Schedule Interview Round
           </h2>
           <form onSubmit={(e) => void handleSchedule(e)} className="space-y-4">
@@ -365,17 +365,17 @@ export default function InterviewsPage() {
               <Card
                 key={i.id}
                 onClick={() => selectInterview(i)}
-                className={`cursor-pointer p-4 transition-colors hover:border-[#6D9C82] ${
-                  selected?.id === i.id ? "border-[#173B32] ring-1 ring-[#173B32]/20" : ""
+                className={`cursor-pointer p-4 transition-colors hover:border-focus-ring ${
+                  selected?.id === i.id ? "border-forest dark:border-sage ring-1 ring-forest/30" : ""
                 }`}
               >
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
-                    <p className="truncate text-sm font-semibold text-[#172923]">
+                    <p className="truncate text-sm font-semibold text-ink-900">
                       {i.candidate_name}
                     </p>
-                    <p className="truncate text-xs text-[#63716A]">{i.job_title}</p>
-                    <p className="mt-1 text-[11px] text-[#63716A]">
+                    <p className="truncate text-xs text-ink-600">{i.job_title}</p>
+                    <p className="mt-1 text-[11px] text-ink-600">
                       {i.round_name} · {i.duration_minutes}m ({i.timezone})
                     </p>
                   </div>
@@ -396,12 +396,12 @@ export default function InterviewsPage() {
           ) : (
             <>
               <Card className="space-y-4 p-6">
-                <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#E1E6DF] pb-4">
+                <div className="flex flex-wrap items-start justify-between gap-3 border-b border-border pb-4">
                   <div>
-                    <h2 className="text-base font-semibold text-[#172923]">
+                    <h2 className="text-base font-semibold text-ink-900">
                       {selected.candidate_name} — {selected.round_name}
                     </h2>
-                    <p className="text-xs text-[#63716A]">
+                    <p className="text-xs text-ink-600">
                       {selected.job_title} · {formatLabel(selected.interview_type)} ·{" "}
                       {selected.duration_minutes} min ({selected.timezone})
                     </p>
@@ -409,7 +409,7 @@ export default function InterviewsPage() {
                   <div className="flex flex-wrap gap-2">
                     <Link
                       href={`/dashboard/communications?application_id=${selected.application_id}&interview_id=${selected.id}&comm_type=interview_invitation`}
-                      className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[#E1E6DF] bg-white px-3 text-xs font-medium text-[#173B32] hover:bg-[#EDF2EC]"
+                      className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-border bg-white px-3 text-xs font-medium text-forest dark:text-sage hover:bg-hover-surface"
                     >
                       <Mail className="h-3.5 w-3.5" /> Draft Invite / Reminder
                     </Link>
@@ -424,7 +424,7 @@ export default function InterviewsPage() {
 
                 <form
                   onSubmit={(e) => void handleUpdateInterview(e)}
-                  className="grid gap-3 rounded-xl border border-[#E1E6DF] bg-[#EAF0E9]/40 p-4 sm:grid-cols-4"
+                  className="grid gap-3 rounded-xl border border-border bg-soft-green/50 p-4 sm:grid-cols-4"
                 >
                   <Field label="Reschedule date & time">
                     <Input
@@ -458,18 +458,18 @@ export default function InterviewsPage() {
                 </form>
 
                 <div className="space-y-2.5">
-                  <h3 className="text-xs font-semibold uppercase tracking-wide text-[#63716A]">
+                  <h3 className="text-xs font-semibold uppercase tracking-wide text-ink-600">
                     Question Pack ({selected.questions.length}) — Human Approval Required
                   </h3>
                   {selected.questions.length === 0 ? (
-                    <p className="text-xs text-[#63716A]">
+                    <p className="text-xs text-ink-600">
                       No questions yet. Click &ldquo;Draft AI Questions&rdquo; to generate an editable rubric pack.
                     </p>
                   ) : (
                     selected.questions.map((q) => (
                       <div
                         key={q.id}
-                        className="rounded-xl border border-[#E1E6DF] bg-[#F5F1E8]/55 p-4"
+                        className="rounded-xl border border-border bg-soft-surface/65 p-4"
                       >
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <div className="flex items-center gap-1.5">
@@ -488,11 +488,11 @@ export default function InterviewsPage() {
                             {q.is_approved ? "Unapprove" : "Approve"}
                           </Button>
                         </div>
-                        <p className="mt-2 text-sm font-medium text-[#172923]">
+                        <p className="mt-2 text-sm font-medium text-ink-900">
                           {q.question_text}
                         </p>
                         {q.rubric_guidance && (
-                          <p className="mt-1 text-xs text-[#63716A]">
+                          <p className="mt-1 text-xs text-ink-600">
                             Rubric: {q.rubric_guidance}
                           </p>
                         )}
@@ -503,7 +503,7 @@ export default function InterviewsPage() {
               </Card>
 
               <Card className="space-y-4 p-6">
-                <h3 className="text-sm font-semibold text-[#172923]">
+                <h3 className="text-sm font-semibold text-ink-900">
                   Human Interviewer Feedback (Separate from AI Drafts)
                 </h3>
                 {selected.feedback_entries.length > 0 && (
@@ -511,16 +511,16 @@ export default function InterviewsPage() {
                     {selected.feedback_entries.map((fb) => (
                       <div
                         key={fb.id}
-                        className="rounded-lg border border-[#E1E6DF] bg-[#EAF0E9]/50 p-3 text-xs"
+                        className="rounded-lg border border-border bg-soft-green/60 p-3 text-xs"
                       >
                         <Badge tone="blue">{formatLabel(fb.recommendation)}</Badge>
                         {fb.strengths && (
-                          <p className="mt-1.5 text-[#172923]">
+                          <p className="mt-1.5 text-ink-900">
                             <strong>Strengths:</strong> {fb.strengths}
                           </p>
                         )}
                         {fb.concerns && (
-                          <p className="mt-1 text-[#63716A]">
+                          <p className="mt-1 text-ink-600">
                             <strong>Concerns:</strong> {fb.concerns}
                           </p>
                         )}

@@ -405,7 +405,7 @@ export default function HowToUsePage() {
   return (
     <div className="space-y-8">
       {/* Editorial Deep Evergreen Hero Banner */}
-      <section className="rounded-2xl bg-[#102B25] px-6 py-7 text-[#F5F1E8] sm:px-8 sm:py-8">
+      <section className="rounded-panel bg-[#102B25] px-6 py-7 text-[#F5F1E8] shadow-raised-lg sm:px-8 sm:py-8">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
           <div className="max-w-2xl">
             <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-[#B79A62]/40 bg-[#173B32] px-3 py-1 text-xs font-medium text-[#F5F1E8]">
@@ -438,10 +438,10 @@ export default function HowToUsePage() {
       {/* Quick-Start 6-Step Flow */}
       <section className="space-y-3">
         <div>
-          <h2 className="text-lg font-semibold text-[#172923]">
+          <h2 className="text-lg font-semibold text-ink-900">
             Quick-Start Hiring Flow (6 Steps)
           </h2>
-          <p className="text-sm text-[#63716A]">
+          <p className="text-sm text-ink-600">
             The core rule of SmartHire: automate 90% of repetitive setup, keep
             every hiring decision with your team.
           </p>
@@ -450,14 +450,14 @@ export default function HowToUsePage() {
           {QUICK_STEPS.map((item) => (
             <Card key={item.step} className="p-4">
               <div className="flex items-start gap-3">
-                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#173B32] text-xs font-semibold text-[#F5F1E8]">
+                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-btn bg-forest text-xs font-bold text-ivory dark:bg-brand-600 dark:text-evergreen">
                   {item.step}
                 </span>
                 <div>
-                  <h3 className="text-sm font-semibold text-[#172923]">
+                  <h3 className="text-sm font-semibold text-ink-900">
                     {item.title}
                   </h3>
-                  <p className="mt-1 text-xs leading-relaxed text-[#63716A]">
+                  <p className="mt-1 text-xs leading-relaxed text-ink-600">
                     {item.detail}
                   </p>
                 </div>
@@ -471,16 +471,16 @@ export default function HowToUsePage() {
       <section className="space-y-4">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <h2 className="text-lg font-semibold text-[#172923]">
+            <h2 className="text-lg font-semibold text-ink-900">
               Complete Feature Guide ({filteredGuides.length})
             </h2>
-            <p className="text-sm text-[#63716A]">
+            <p className="text-sm text-ink-600">
               Explore every workspace tab and click directly into the feature to
               try it.
             </p>
           </div>
           <div className="relative w-full sm:w-64">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#89948D]" />
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-500" />
             <Input
               type="search"
               placeholder="Search features or steps..."
@@ -502,8 +502,8 @@ export default function HowToUsePage() {
                 onClick={() => setCategory(tab.id)}
                 className={`rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors ${
                   active
-                    ? "border-[#173B32] bg-[#173B32] text-[#F5F1E8]"
-                    : "border-[#E1E6DF] bg-white text-[#63716A] hover:bg-[#EDF2EC] hover:text-[#172923]"
+                    ? "border-forest dark:border-sage bg-forest text-ivory dark:bg-brand-600 dark:text-evergreen"
+                    : "border-border bg-white text-ink-600 hover:bg-hover-surface hover:text-ink-900"
                 }`}
               >
                 {tab.label}
@@ -514,7 +514,7 @@ export default function HowToUsePage() {
 
         {filteredGuides.length === 0 ? (
           <Card className="p-8 text-center">
-            <p className="text-sm font-medium text-[#172923]">
+            <p className="text-sm font-medium text-ink-900">
               No guide sections match &ldquo;{query}&rdquo;.
             </p>
             <button
@@ -523,7 +523,7 @@ export default function HowToUsePage() {
                 setQuery("");
                 setCategory("all");
               }}
-              className="mt-2 text-xs font-medium text-[#173B32] underline underline-offset-2"
+              className="mt-2 text-xs font-medium text-forest dark:text-sage underline underline-offset-2"
             >
               Clear search and filters
             </button>
@@ -540,11 +540,11 @@ export default function HowToUsePage() {
                 >
                   <div className="flex items-start justify-between gap-3">
                     <div className="flex items-start gap-3">
-                      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#EAF0E9] text-[#173B32]">
+                      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-soft-green text-forest dark:text-sage">
                         <Icon className="h-4 w-4" />
                       </span>
                       <div>
-                        <h3 className="text-base font-semibold text-[#172923]">
+                        <h3 className="text-base font-semibold text-ink-900">
                           {guide.title}
                         </h3>
                         <Badge tone="neutral">{guide.badge}</Badge>
@@ -552,14 +552,14 @@ export default function HowToUsePage() {
                     </div>
                   </div>
 
-                  <p className="mt-3 text-sm leading-relaxed text-[#63716A]">
+                  <p className="mt-3 text-sm leading-relaxed text-ink-600">
                     {guide.summary}
                   </p>
 
-                  <ol className="mt-4 space-y-2 text-xs leading-relaxed text-[#172923]">
+                  <ol className="mt-4 space-y-2 text-xs leading-relaxed text-ink-900">
                     {guide.steps.map((step, idx) => (
                       <li key={idx} className="flex items-start gap-2">
-                        <span className="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-[#EAF0E9] text-[10px] font-semibold text-[#173B32]">
+                        <span className="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-soft-green text-[10px] font-semibold text-forest dark:text-sage">
                           {idx + 1}
                         </span>
                         <span>{step}</span>
@@ -567,8 +567,8 @@ export default function HowToUsePage() {
                     ))}
                   </ol>
 
-                  <div className="mt-4 rounded-xl bg-[#F5F1E8] px-3 py-2.5 text-xs text-[#63716A]">
-                    <span className="font-semibold text-[#172923]">
+                  <div className="mt-4 rounded-xl bg-soft-surface px-3 py-2.5 text-xs text-ink-600">
+                    <span className="font-semibold text-ink-900">
                       Good to know:{" "}
                     </span>
                     {guide.goodToKnow}
@@ -577,7 +577,7 @@ export default function HowToUsePage() {
                   <div className="mt-auto pt-4">
                     <Link
                       href={guide.href}
-                      className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#173B32] transition-colors hover:text-[#102B25]"
+                      className="inline-flex items-center gap-1.5 text-xs font-semibold text-forest dark:text-sage transition-colors hover:text-ink-900"
                     >
                       {guide.linkLabel}
                       <ArrowRight className="h-3.5 w-3.5" />
@@ -594,7 +594,7 @@ export default function HowToUsePage() {
       <section className="space-y-3">
         <div className="flex items-center gap-2">
           <Zap className="h-4 w-4 text-[#B79A62]" />
-          <h2 className="text-lg font-semibold text-[#172923]">
+          <h2 className="text-lg font-semibold text-ink-900">
             What Autopilot Prepares Automatically
           </h2>
         </div>
@@ -602,7 +602,7 @@ export default function HowToUsePage() {
           <div className="overflow-x-auto">
             <table className="w-full min-w-[640px] border-collapse text-left text-xs">
               <thead>
-                <tr className="border-b border-[#E1E6DF] bg-[#F5F1E8] text-[#172923]">
+                <tr className="border-b border-border bg-soft-surface text-ink-900">
                   <th className="px-4 py-3 font-semibold">Trigger Event</th>
                   <th className="px-4 py-3 font-semibold">
                     Automatic Preparation
@@ -610,14 +610,14 @@ export default function HowToUsePage() {
                   <th className="px-4 py-3 font-semibold">Human Control</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#E1E6DF]">
+              <tbody className="divide-y divide-border/70">
                 {AUTOPILOT_RULES.map((row) => (
                   <tr key={row.event} className="bg-white">
-                    <td className="px-4 py-3 font-medium text-[#172923]">
+                    <td className="px-4 py-3 font-medium text-ink-900">
                       {row.event}
                     </td>
-                    <td className="px-4 py-3 text-[#63716A]">{row.actions}</td>
-                    <td className="px-4 py-3 text-[#173B32]">
+                    <td className="px-4 py-3 text-ink-600">{row.actions}</td>
+                    <td className="px-4 py-3 text-forest dark:text-sage">
                       {row.humanControl}
                     </td>
                   </tr>
@@ -632,18 +632,18 @@ export default function HowToUsePage() {
       <div className="grid gap-4 lg:grid-cols-2">
         <Card className="p-5">
           <div className="mb-3 flex items-center gap-2">
-            <UsersRound className="h-4 w-4 text-[#173B32]" />
-            <h2 className="text-base font-semibold text-[#172923]">
+            <UsersRound className="h-4 w-4 text-forest dark:text-sage" />
+            <h2 className="text-base font-semibold text-ink-900">
               Team Roles &amp; Permissions
             </h2>
           </div>
-          <div className="divide-y divide-[#E1E6DF]">
+          <div className="divide-y divide-border/70">
             {ROLE_ROWS.map((item) => (
               <div key={item.role} className="py-3 first:pt-0 last:pb-0">
-                <p className="text-sm font-semibold text-[#172923]">
+                <p className="text-sm font-semibold text-ink-900">
                   {item.role}
                 </p>
-                <p className="mt-0.5 text-xs leading-relaxed text-[#63716A]">
+                <p className="mt-0.5 text-xs leading-relaxed text-ink-600">
                   {item.permissions}
                 </p>
               </div>
@@ -651,14 +651,14 @@ export default function HowToUsePage() {
           </div>
         </Card>
 
-        <Card className="border-[#173B32]/20 bg-[#EAF0E9] p-5">
+        <Card className="border-forest dark:border-sage/20 bg-soft-green p-5">
           <div className="mb-3 flex items-center gap-2">
-            <ShieldCheck className="h-4 w-4 text-[#173B32]" />
-            <h2 className="text-base font-semibold text-[#172923]">
+            <ShieldCheck className="h-4 w-4 text-forest dark:text-sage" />
+            <h2 className="text-base font-semibold text-ink-900">
               Responsible AI &amp; Privacy Rules
             </h2>
           </div>
-          <ul className="space-y-2.5 text-xs leading-relaxed text-[#172923]">
+          <ul className="space-y-2.5 text-xs leading-relaxed text-ink-900">
             {[
               "AI never autonomously hires, rejects, hides, or messages a candidate — a human always confirms.",
               "Matching and scoring never use age, gender, religion, caste, ethnicity, disability, marital status, or photos.",
