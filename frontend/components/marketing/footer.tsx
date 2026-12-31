@@ -80,7 +80,7 @@ export function MarketingFooter() {
             <p>
               Built by{" "}
               <a
-                href="https://rm-portfolio-zeta.vercel.app/"
+                href="https://rohit-portfolio-delta-roan.vercel.app/"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="font-semibold text-[#F5F1E8] underline decoration-[#B79A62]/70 underline-offset-4 transition-colors hover:text-[#B79A62]"

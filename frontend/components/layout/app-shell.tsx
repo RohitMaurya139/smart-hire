@@ -557,7 +557,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <p>
               SmartHire · Built by{" "}
               <a
-                href="https://rm-portfolio-zeta.vercel.app/"
+                href="https://rohit-portfolio-delta-roan.vercel.app/"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="font-semibold text-forest underline decoration-brass underline-offset-2 transition-colors hover:text-evergreen dark:text-sage dark:hover:text-ivory"
@@ -566,12 +566,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               </a>
             </p>
             <a
-              href="https://rm-portfolio-zeta.vercel.app/"
+              href="https://rohit-portfolio-delta-roan.vercel.app/"
               target="_blank"
               rel="noopener noreferrer"
               className="text-ink-500 transition-colors hover:text-ink-900"
             >
-              rm-portfolio-zeta.vercel.app ↗
+              rohit-portfolio-delta-roan.vercel.app ↗
             </a>
           </div>
         </footer>
